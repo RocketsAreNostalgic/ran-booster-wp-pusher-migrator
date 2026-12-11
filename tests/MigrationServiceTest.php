@@ -38,7 +38,7 @@ final class MigrationServiceTest extends TestCase {
 		$service  = $this->service( $facade, $database, $version );
 		$source   = $service->packages()[0];
 		$review   = $service->review( $source->id, $source->fingerprint(), null, 'nonce' );
-		$result   = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce', null );
+		$result   = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce' );
 
 		self::assertTrue( $result->target_verified );
 		self::assertTrue( $service->cleanup( $source->id, $source->fingerprint(), $result ) );
@@ -84,7 +84,7 @@ final class MigrationServiceTest extends TestCase {
 		$facade->candidate = null;
 
 		try {
-			$service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce', null );
+			$service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce' );
 			self::fail( 'Incompatible data reached Apply.' );
 		} catch ( RuntimeException | InvalidArgumentException ) {
 			self::assertNull( $facade->candidate );
@@ -152,8 +152,7 @@ final class MigrationServiceTest extends TestCase {
 			$source->fingerprint(),
 			null,
 			$review,
-			'valid-apply-nonce',
-			null
+			'valid-apply-nonce'
 		);
 
 		self::assertTrue( $result->target_verified );
@@ -184,8 +183,7 @@ final class MigrationServiceTest extends TestCase {
 			$source->fingerprint(),
 			'bitbucket_profile',
 			'v1:' . str_repeat( 'b', 64 ),
-			'apply-nonce',
-			null
+			'apply-nonce'
 		);
 
 		self::assertSame( 'bb', $facade->candidate->provider_code );
@@ -218,7 +216,7 @@ final class MigrationServiceTest extends TestCase {
 		$service               = $this->service( $facade, $database );
 		$source                = $service->packages()[0];
 		$review                = $service->review( $source->id, $source->fingerprint(), null, 'nonce' );
-		$result                = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce', null );
+		$result                = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce' );
 
 		self::assertSame( 'managed', $review->action );
 		self::assertSame( 'unchanged', $result->status );
@@ -230,7 +228,7 @@ final class MigrationServiceTest extends TestCase {
 		$facade->apply_status    = 'blocked';
 		$service                 = $this->service( $facade, $database );
 		$source                  = $service->packages()[0];
-		$result                  = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce', null );
+		$result                  = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce' );
 		self::assertFalse( $service->cleanup( $source->id, $source->fingerprint(), $result ) );
 		self::assertCount( 1, $database->rows );
 	}
@@ -255,7 +253,7 @@ final class MigrationServiceTest extends TestCase {
 		$review = $service->review( $source->id, $source->fingerprint(), null, 'review-nonce' );
 		self::assertSame( $expected_candidate_subdirectory, $facade->candidate?->subdirectory );
 
-		$result = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'apply-nonce', null );
+		$result = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'apply-nonce' );
 		self::assertSame( $expected_candidate_subdirectory, $facade->candidate->subdirectory );
 		self::assertTrue( $result->target_verified );
 
@@ -324,12 +322,10 @@ final class FakePortabilityFacade extends PortabilityFacade {
 		);
 	}
 
-	/** @param array<string,mixed>|null $provider_expectation Review context. */
 	public function apply(
 		PortabilityCandidate $candidate,
 		string $expected_fingerprint,
-		string $nonce,
-		?array $provider_expectation
+		string $nonce
 	): PortabilityApplyResult {
 		$this->candidate            = $candidate;
 		$this->expected_fingerprint = $expected_fingerprint;

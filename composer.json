@@ -16,8 +16,8 @@
   ],
   "extra": {
     "ran-booster-core-certification": {
-      "tag": "v1.0.0-beta.37",
-      "commit": "37e8f53b9121d352f6a4458bbe9d547b43a29815"
+      "tag": "v1.0.0-beta.53",
+      "commit": "1d7266ef9638bfe80e9767d3ec3b7f77163e8161"
     },
     "ran-booster-extension": {
       "schema": 1,
@@ -31,7 +31,7 @@
       "requires-php": "8.2",
       "booster-apis": {
         "required": {
-          "portability": 4,
+          "portability": 5,
           "admin-interaction": 3
         },
         "optional": {}
@@ -43,8 +43,8 @@
       "readiness": "public-release-required"
     },
     "ran-booster-core-source": {
-      "commit": "82ba6dc59a5a2f8b4c185d4f1e6b1c43f466c706",
-      "tree": "fdb9fbd775d557c66d0be565cfbb3adcf9bbb957"
+      "commit": "1d7266ef9638bfe80e9767d3ec3b7f77163e8161",
+      "tree": "d2f8e44d81b2eaa639fe24f539e3ddc3675ed2ab"
     }
   },
   "require": {

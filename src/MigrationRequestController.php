@@ -226,13 +226,12 @@ final readonly class MigrationRequestController {
 				return $outcome;
 			}
 
-			$review_fingerprint   = $this->request_value( $request, 'review_fingerprint' );
-			$provider_expectation = $this->provider_expectation( $request );
-			$nonce                = wp_create_nonce( $this->migration->nonce_action( 'apply', $source, $credential_id, $review_fingerprint, $provider_expectation ) );
-			$result               = $this->migration->apply( $source->id, $source_fingerprint, $credential_id, $review_fingerprint, $nonce, $provider_expectation );
-			$removed              = false;
-			$cleanup_error        = null;
-			$cleanup_failure      = null;
+			$review_fingerprint = $this->request_value( $request, 'review_fingerprint' );
+			$nonce              = wp_create_nonce( $this->migration->nonce_action( 'apply', $source, $credential_id, $review_fingerprint ) );
+			$result             = $this->migration->apply( $source->id, $source_fingerprint, $credential_id, $review_fingerprint, $nonce );
+			$removed            = false;
+			$cleanup_error      = null;
+			$cleanup_failure    = null;
 			if ( $result->target_verified ) {
 				try {
 					$removed = $this->migration->cleanup( $source->id, $source_fingerprint, $result );
@@ -350,24 +349,6 @@ final readonly class MigrationRequestController {
 			&& strlen( $message ) <= self::MAX_INTERACTION_MESSAGE_BYTES
 			&& 1 === preg_match( '//u', $message )
 			&& 1 !== preg_match( '/[\x00-\x1F\x7F]/', $message );
-	}
-
-	/**
-	 * Decode only the bounded transport; Core validates the selection contract.
-	 *
-	 * @param array<string,mixed> $request Submitted fields.
-	 * @return array<string,mixed>|null
-	 */
-	private function provider_expectation( array $request ): ?array {
-		$value = $request['provider_expectation'] ?? null;
-		if ( ! is_string( $value ) || strlen( $value ) > 1024 ) {
-			throw new RuntimeException( 'Refresh the WP Pusher migration review.' );
-		}
-		$decoded = json_decode( $value, false, 4 );
-		if ( JSON_ERROR_NONE !== json_last_error() || ( null !== $decoded && ! $decoded instanceof \stdClass ) ) {
-			throw new RuntimeException( 'Refresh the WP Pusher migration review.' );
-		}
-		return null === $decoded ? null : get_object_vars( $decoded );
 	}
 
 	/** @param list<WpPusherPackage> $packages */
