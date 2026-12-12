@@ -1,4 +1,4 @@
-# Current API 4 source fixture
+# Current API 5 source fixture
 
 `current-source-fixture.sh` is an additive setup/readback helper for Blueprint's
 real HTTP migration tests. It does not run those tests or supersede the historical
@@ -70,7 +70,7 @@ creates secrets, or selects a credential automatically.
 
 The helper checks the real `admin_post_ran_booster_wp_pusher_migrator_package`
 hook contains the installed `MigrationRequestController::handle_admin_post`
-callback against Core Portability API 4. An unrelated callback does not establish
+callback against Core Portability API 5. An unrelated callback does not establish
 Migrator composition.
 
 `cleanup` requires the fixture ownership option and deletes only an unchanged

@@ -50,8 +50,8 @@ function ran_booster_wp_pusher_migrator_current_boundary( bool $preflight = fals
 		|| is_plugin_active( WpPusherSource::PLUGIN )
 		|| ! $route_composed
 		|| ! defined( 'RAN_BOOSTER_PORTABILITY_API_VERSION' )
-		|| 4 !== constant( 'RAN_BOOSTER_PORTABILITY_API_VERSION' ) ) {
-		throw new RuntimeException( 'The actual API4 Migrator route must be composed and WP Pusher inactive.' );
+		|| 5 !== constant( 'RAN_BOOSTER_PORTABILITY_API_VERSION' ) ) {
+		throw new RuntimeException( 'The actual API5 Migrator route must be composed and WP Pusher inactive.' );
 	}
 	$reflection = new ReflectionClass( WpPusherSource::class );
 	if ( WP_PLUGIN_DIR . '/ran-booster-wp-pusher-migrator/src/WpPusherSource.php' !== $reflection->getFileName() ) {
