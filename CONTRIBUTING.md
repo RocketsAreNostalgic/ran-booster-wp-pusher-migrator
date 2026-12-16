@@ -12,7 +12,7 @@ or contact providers.
 
 ## Local checks
 
-The development baseline is PHP 8.2, Node.js 24, and pnpm 11.
+The development baseline is PHP 8.3, Node.js 24, and pnpm 11.
 
 ```sh
 composer install --no-interaction --prefer-dist
@@ -38,7 +38,7 @@ copy: clean source, two byte-stable fixer passes, and a trailing-whitespace
 negative fixture that must fail checking and be restored by the fixer. It runs
 in `composer check` and requires Git and the installed development dependencies.
 
-`composer analyze` runs blocking PHPStan level 8 with PHP 8.2 and WordPress 7.0
+`composer analyze` runs blocking PHPStan level 8 with PHP 8.3 and WordPress 7.0
 signatures. An independent repository-root population gate runs before PHPStan:
 new production files, split/moved classes and new directories must be directly
 selected or the canonical command fails. Existing recursive `src`, `views` and

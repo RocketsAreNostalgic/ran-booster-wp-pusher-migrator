@@ -28,7 +28,7 @@
       "update-uri": "https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator",
       "availability": "free",
       "requires-wordpress": "7.0",
-      "requires-php": "8.2",
+      "requires-php": "8.3",
       "booster-apis": {
         "required": {
           "portability": 5,
@@ -48,7 +48,7 @@
     }
   },
   "require": {
-    "php": "^8.2"
+    "php": "^8.3"
   },
   "require-dev": {
     "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",

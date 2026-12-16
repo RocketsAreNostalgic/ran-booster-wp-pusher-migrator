@@ -20,7 +20,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
     uses: RocketsAreNostalgic/.github/.github/workflows/quality-wordpress-plugin.yml@87e0b380092e0780861a5d9f6690a07f9d3dd0ac
     with:
-      php-version: '8.2'
+      php-version: '8.3'
       pnpm-version: '11.13.1'
 
   runtime-archive:
@@ -65,7 +65,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           coverage: none
 
       - name: Build and verify the runtime archive once
@@ -175,7 +175,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           coverage: none
 
       - name: Verify certified Core tag, commit and API 5 provenance
@@ -217,7 +217,7 @@ jobs:
           cache: pnpm
       - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           coverage: none
           tools: composer:v2
       - run: composer validate --strict --no-check-publish
@@ -280,7 +280,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           extensions: pdo_mysql
           coverage: none
 

@@ -25,7 +25,7 @@ provider webhooks.
 
 ## Requirements
 
-- WordPress 7.0 or newer and PHP 8.2 or newer.
+- WordPress 7.0 or newer and PHP 8.3 or newer.
 - A single-site WordPress installation.
 - WP Pusher installed but inactive, with supported retained schema and records.
 - A compatible RAN Booster release exposing Portability API 5 and Admin Interaction API 3.

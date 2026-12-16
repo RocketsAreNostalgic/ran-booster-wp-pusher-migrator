@@ -29,6 +29,8 @@ final class PluginLifecycleTest extends TestCase {
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_hooks']        = array();
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_events']       = array();
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_capabilities'] = array();
+		$GLOBALS['ran_booster_wp_pusher_migrator_test_translations'] = array();
+		unset( $GLOBALS['ran_booster_wp_pusher_migrator_test_admin_url_base'] );
 		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Isolated lifecycle fixture supplies the constructor's WordPress database global.
 		$GLOBALS['wpdb'] = new stdClass();
 	}
@@ -39,6 +41,8 @@ final class PluginLifecycleTest extends TestCase {
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_hooks']        = array();
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_events']       = array();
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_capabilities'] = array();
+		$GLOBALS['ran_booster_wp_pusher_migrator_test_translations'] = array();
+		unset( $GLOBALS['ran_booster_wp_pusher_migrator_test_admin_url_base'] );
 		unset( $GLOBALS['wpdb'] );
 		unset( $GLOBALS['ran_booster_wp_pusher_migrator_test_plugins'] );
 		parent::tearDown();
@@ -195,12 +199,228 @@ final class PluginLifecycleTest extends TestCase {
 		$this->run_hook( 'admin_notices' );
 		$notice = (string) ob_get_clean();
 		self::assertStringContainsString( 'needs a compatible RAN Booster release', $notice );
+		self::assertStringContainsString(
+			'<a href="https://example.test/wp-admin/plugins.php?s=RAN%20Booster">Plugins</a>',
+			$notice
+		);
 
 		$this->deliver( 'ran_booster_portability_ready', new LifecyclePortabilityFacade() );
 		$this->deliver( 'ran_booster_admin_interaction_ready', new LifecycleInteractionFacade() );
 		ob_start();
 		$this->run_hook( 'admin_notices' );
 		self::assertSame( '', (string) ob_get_clean() );
+	}
+
+	/**
+	 * @return iterable<string, array{?int, ?int, list<string>, list<string>}>
+	 */
+	public static function compatibility_notice_cases(): iterable {
+		$booster_plugins_link  = '<a href="https://example.test/wp-admin/plugins.php?s=RAN%20Booster">Plugins</a>';
+		$extensions_link       = '<a href="https://example.test/wp-admin/admin.php?page=ran-booster-extensions">Extensions</a>';
+		$migrator_plugins_link = '<a href="https://example.test/wp-admin/plugins.php?s=RAN%20Booster%20WP%20Pusher%20Migrator">Plugins</a>';
+
+		yield 'core inactive or missing' => array(
+			null,
+			null,
+			array(
+				"RAN Booster isn't running",
+				$booster_plugins_link,
+			),
+			array(
+				"isn't active",
+				'ran-booster-extensions',
+				'RAN%20Booster%20WP%20Pusher%20Migrator',
+			),
+		);
+
+		yield 'core paused on unsupported runtime' => array(
+			null,
+			3,
+			array(
+				"RAN Booster isn't running",
+				$booster_plugins_link,
+			),
+			array(
+				"isn't active",
+				'ran-booster-extensions',
+				'RAN%20Booster%20WP%20Pusher%20Migrator',
+			),
+		);
+
+		yield 'migrator older on portability api' => array(
+			6,
+			3,
+			array(
+				'RAN Booster WP Pusher Migrator needs an update',
+				'Portability API 6; requires 5',
+				$extensions_link,
+				$migrator_plugins_link,
+			),
+			array(
+				'RAN Booster needs an update',
+				'plugins.php?s=RAN%20Booster"',
+			),
+		);
+
+		yield 'migrator older on admin interaction api' => array(
+			5,
+			4,
+			array(
+				'RAN Booster WP Pusher Migrator needs an update',
+				'Admin Interaction API 4; requires 3',
+				$extensions_link,
+				$migrator_plugins_link,
+			),
+			array(
+				'RAN Booster needs an update',
+				'plugins.php?s=RAN%20Booster"',
+			),
+		);
+
+		yield 'migrator older on both apis' => array(
+			6,
+			4,
+			array(
+				'RAN Booster WP Pusher Migrator needs an update',
+				'Portability API 6; requires 5, Admin Interaction API 4; requires 3',
+				$extensions_link,
+				$migrator_plugins_link,
+			),
+			array(
+				'RAN Booster needs an update',
+			),
+		);
+
+		yield 'booster older on portability api' => array(
+			4,
+			3,
+			array(
+				'RAN Booster needs an update',
+				'Portability API 4; requires 5',
+				$booster_plugins_link,
+			),
+			array(
+				'RAN Booster WP Pusher Migrator needs an update',
+				'ran-booster-extensions',
+				'RAN%20Booster%20WP%20Pusher%20Migrator',
+			),
+		);
+
+		yield 'booster older on admin interaction api' => array(
+			5,
+			2,
+			array(
+				'RAN Booster needs an update',
+				'Admin Interaction API 2; requires 3',
+				$booster_plugins_link,
+			),
+			array(
+				'RAN Booster WP Pusher Migrator needs an update',
+				'ran-booster-extensions',
+				'RAN%20Booster%20WP%20Pusher%20Migrator',
+			),
+		);
+
+		yield 'booster missing admin interaction api' => array(
+			5,
+			null,
+			array(
+				'RAN Booster needs an update',
+				'Admin Interaction API missing; requires 3',
+				$booster_plugins_link,
+			),
+			array(
+				'RAN Booster WP Pusher Migrator needs an update',
+				'ran-booster-extensions',
+				'RAN%20Booster%20WP%20Pusher%20Migrator',
+			),
+		);
+
+		yield 'mixed api mismatch across gates' => array(
+			6,
+			2,
+			array(
+				'needs a compatible RAN Booster release',
+				'Portability API 6; requires 5, Admin Interaction API 2; requires 3',
+				$extensions_link,
+				$booster_plugins_link,
+			),
+			array(
+				'RAN%20Booster%20WP%20Pusher%20Migrator',
+			),
+		);
+	}
+
+	/**
+	 * @param list<string> $expected_substrings
+	 * @param list<string> $forbidden_substrings
+	 */
+	#[DataProvider( 'compatibility_notice_cases' )]
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState( false )]
+	public function test_compatibility_notice_renders_actionable_links_for_each_incompatibility_branch(
+		?int $portability_version,
+		?int $interaction_version,
+		array $expected_substrings,
+		array $forbidden_substrings
+	): void {
+		if ( null !== $portability_version ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Supply the exact WordPress or Core capability constant consumed by the host-contract fixture.
+			define( 'RAN_BOOSTER_PORTABILITY_API_VERSION', $portability_version );
+		}
+		if ( null !== $interaction_version ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Supply the exact WordPress or Core capability constant consumed by the host-contract fixture.
+			define( 'RAN_BOOSTER_ADMIN_INTERACTION_API_VERSION', $interaction_version );
+		}
+
+		( new Plugin() )->register();
+
+		$GLOBALS['ran_booster_wp_pusher_migrator_test_capabilities']['activate_plugins'] = false;
+		ob_start();
+		$this->run_hook( 'admin_notices' );
+		self::assertSame( '', (string) ob_get_clean() );
+
+		$GLOBALS['ran_booster_wp_pusher_migrator_test_capabilities']['activate_plugins'] = true;
+		ob_start();
+		$this->run_hook( 'admin_notices' );
+		$notice = (string) ob_get_clean();
+
+		self::assertStringContainsString( '<div class="notice notice-error"><p>', $notice );
+		foreach ( $expected_substrings as $expected ) {
+			self::assertStringContainsString( $expected, $notice );
+		}
+		foreach ( $forbidden_substrings as $forbidden ) {
+			self::assertStringNotContainsString( $forbidden, $notice );
+		}
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState( false )]
+	public function test_compatibility_notice_escapes_urls_labels_and_translations(): void {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Supply the exact WordPress or Core capability constant consumed by the host-contract fixture.
+		define( 'RAN_BOOSTER_PORTABILITY_API_VERSION', 6 );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Supply the exact WordPress or Core capability constant consumed by the host-contract fixture.
+		define( 'RAN_BOOSTER_ADMIN_INTERACTION_API_VERSION', 3 );
+
+		$message_template = 'RAN Booster WP Pusher Migrator needs an update to work with this RAN Booster release (%1$s). Check %2$s or %3$s to update RAN Booster WP Pusher Migrator.';
+
+		$GLOBALS['ran_booster_wp_pusher_migrator_test_admin_url_base']                    = 'https://example.test/wp-admin/" onclick="alert(1)/';
+		$GLOBALS['ran_booster_wp_pusher_migrator_test_translations']['Extensions']        = 'Extensions <script>alert(1)</script>';
+		$GLOBALS['ran_booster_wp_pusher_migrator_test_translations'][ $message_template ] = '<script>alert(2)</script><img src="x" onerror="alert(3)"><a href="https://evil.test" onclick="alert(4)">evil</a> %1$s %2$s %3$s';
+		$GLOBALS['ran_booster_wp_pusher_migrator_test_capabilities']['activate_plugins']  = true;
+
+		( new Plugin() )->register();
+		ob_start();
+		$this->run_hook( 'admin_notices' );
+		$notice = (string) ob_get_clean();
+
+		self::assertStringNotContainsString( '<script', $notice );
+		self::assertStringNotContainsString( '<img', $notice );
+		self::assertStringNotContainsString( 'onclick="', $notice );
+		self::assertStringNotContainsString( 'onerror="', $notice );
+		self::assertStringContainsString( '&quot; onclick=&quot;alert(1)/admin.php?page=ran-booster-extensions', $notice );
+		self::assertStringContainsString( 'Extensions &lt;script&gt;alert(1)&lt;/script&gt;', $notice );
+		self::assertStringContainsString( '<a href="https://evil.test">evil</a>', $notice );
 	}
 
 	/** @return iterable<string, array{?int, ?int, list<string>, bool}> */
