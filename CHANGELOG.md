@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.14](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/compare/v0.1.0-beta.13...v0.1.0-beta.14) (2026-12-16)
+
+
+### Bug Fixes
+
+* **admin-ui:** add actionable notice links and require php 8.3 ([#108](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/issues/108)) ([2f72275](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/commit/2f72275c667efa5372b2422a0bdfa3d7537d8b7c))
+
 ## [0.1.0-beta.13](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/compare/v0.1.0-beta.12...v0.1.0-beta.13) (2026-12-12)
 
 
