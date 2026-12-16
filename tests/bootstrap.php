@@ -37,6 +37,46 @@ function esc_url( mixed $value ): string {
 	return esc_html( $value );
 }
 
+/**
+ * @param array<string, array<string, mixed>>|string $allowed_html
+ * @param list<string>                               $allowed_protocols
+ */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- The WordPress stand-in must retain the exact global function name called by the code under test.
+function wp_kses( string $content, array|string $allowed_html, array $allowed_protocols = array() ): string {
+	unset( $allowed_protocols );
+	$allowed_map = is_array( $allowed_html ) ? $allowed_html : array();
+
+	return (string) preg_replace_callback(
+		'/<(\/?)([a-z][a-z0-9]*)(\s[^>]*)?\/?>/i',
+		static function ( array $matches ) use ( $allowed_map ): string {
+			$closing = '/' === $matches[1];
+			$tag     = strtolower( $matches[2] );
+			if ( ! array_key_exists( $tag, $allowed_map ) ) {
+				return '';
+			}
+			if ( $closing ) {
+				return '</' . $tag . '>';
+			}
+			$allowed_attributes = $allowed_map[ $tag ];
+			if ( ! isset( $matches[3] ) ) {
+				return '<' . $tag . '>';
+			}
+			$kept = array();
+			if ( preg_match_all( '/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*"([^"]*)"/', $matches[3], $attr_matches, PREG_SET_ORDER ) ) {
+				foreach ( $attr_matches as $attr ) {
+					$name = strtolower( $attr[1] );
+					if ( array_key_exists( $name, $allowed_attributes ) ) {
+						$kept[] = $name . '="' . $attr[2] . '"';
+					}
+				}
+			}
+
+			return '<' . $tag . ( array() !== $kept ? ' ' . implode( ' ', $kept ) : '' ) . '>';
+		},
+		$content
+	);
+}
+
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- The WordPress stand-in must retain the exact global function name called by the code under test.
 function esc_html__( string $value, string $domain = '' ): string {
 	unset( $domain );
@@ -107,7 +147,11 @@ function wp_create_nonce( string $action ): string {
 
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- The WordPress stand-in must retain the exact global function name called by the code under test.
 function admin_url( string $path = '' ): string {
-	return 'https://example.test/wp-admin/' . ltrim( $path, '/' );
+	$base = is_string( $GLOBALS['ran_booster_wp_pusher_migrator_test_admin_url_base'] ?? null )
+		? $GLOBALS['ran_booster_wp_pusher_migrator_test_admin_url_base']
+		: 'https://example.test/wp-admin/';
+
+	return $base . ltrim( $path, '/' );
 }
 
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- The WordPress stand-in must retain the exact global function name called by the code under test.

@@ -101,7 +101,7 @@ final class MigratorNamingContractTest extends TestCase {
 		self::assertCount( 1, $properties );
 		self::assertSame( 'prefixes', (string) $xml->rule[2]->properties->property['name'] );
 		self::assertSame( 'array', (string) $xml->rule[2]->properties->property['type'] );
-		self::assertSame( array( 'minimum_wp_version=7.0', 'testVersion=8.2-' ), array_map( static fn( \SimpleXMLElement $node ): string => (string) $node['name'] . '=' . (string) $node['value'], $configs ) );
+		self::assertSame( array( 'minimum_wp_version=7.0', 'testVersion=8.3-' ), array_map( static fn( \SimpleXMLElement $node ): string => (string) $node['name'] . '=' . (string) $node['value'], $configs ) );
 		self::assertSame( array( 'basepath=.', 'colors=', 'extensions=php', 'parallel=4', '=sp' ), array_map( static fn( \SimpleXMLElement $node ): string => (string) $node['name'] . '=' . (string) $node['value'], $arguments ) );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Inspect the canonical local command, without executing configuration.
 		$manifest_json = file_get_contents( $root . '/composer.json' );

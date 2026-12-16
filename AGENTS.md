@@ -13,7 +13,7 @@ Core publishes no logging capability to this add-on.
 Do not duplicate Core identity, repository resolution, adoption, or
 package mutation logic.
 
-Preserve the PHP 8.2 baseline, the `RAN\BoosterWpPusherMigrator` namespace,
+Preserve the PHP 8.3 baseline, the `RAN\BoosterWpPusherMigrator` namespace,
 the small custom runtime autoloader, and the absence of activation,
 deactivation, or uninstall hooks. Keep PSR-4 class filenames. Owned runtime methods, properties, parameters and
 local variables use snake_case. Use the matching Admin Interaction API 3 snake_case
@@ -28,7 +28,7 @@ the runtime assets genuinely outgrow that model.
 ## Quality profile and ownership
 
 `ran/coding-standards` owns the shared PHP/WordPress coding ancestry only. This
-repository continues to own its WordPress 7.0 and PHP 8.2 support floors,
+repository continues to own its WordPress 7.0 and PHP 8.3 support floors,
 `RAN\BoosterWpPusherMigrator` prefix/identity policy, source paths, receiver-specific foreign signatures,
 narrow test/helper foreign exceptions, and every Core/release-specific contract.
 The opt-in `RANOwnedMethods` rule checks owned methods even in inherited classes.

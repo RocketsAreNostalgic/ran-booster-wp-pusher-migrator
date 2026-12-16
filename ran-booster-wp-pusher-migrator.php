@@ -7,7 +7,7 @@
  * Version: 0.1.0-beta.13
  * x-release-please-end
  * Requires at least: 7.0
- * Requires PHP: 8.2
+ * Requires PHP: 8.3
  * Requires Plugins: ran-booster
  * Tested up to: 7.0
  * Author: Rockets Are Nostalgic

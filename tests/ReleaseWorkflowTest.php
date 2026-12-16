@@ -231,4 +231,35 @@ final class ReleaseWorkflowTest extends TestCase {
 		self::assertStringContainsString( 'Requires Plugins: ran-booster', $suitability );
 		self::assertStringContainsString( 'do not submit', $suitability );
 	}
+
+	public function test_declared_php_floor_is_aligned_to_8_3_across_runtime_tooling_and_ci(): void {
+		$root       = dirname( __DIR__ );
+		$composer   = json_decode( (string) file_get_contents( $root . '/composer.json' ), true, 512, JSON_THROW_ON_ERROR ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local runtime-floor contract.
+		$entrypoint = file_get_contents( $root . '/ran-booster-wp-pusher-migrator.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local runtime-floor contract.
+		$quality    = file_get_contents( $root . '/.github/workflows/quality.yml' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local runtime-floor contract.
+		$release    = file_get_contents( $root . '/.github/workflows/release-please.yml' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local runtime-floor contract.
+		$readme     = file_get_contents( $root . '/README.md' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local runtime-floor contract.
+
+		self::assertIsString( $entrypoint );
+		self::assertIsString( $quality );
+		self::assertIsString( $release );
+		self::assertIsString( $readme );
+
+		self::assertStringContainsString( 'Requires PHP: 8.3', $entrypoint );
+		self::assertStringNotContainsString( 'Requires PHP: 8.2', $entrypoint );
+		self::assertSame( '^8.3', $composer['require']['php'] ?? null );
+		self::assertSame( '8.3', $composer['extra']['ran-booster-extension']['requires-php'] ?? null );
+		self::assertStringContainsString( "php-version: '8.3'", $quality );
+		self::assertStringNotContainsString( "php-version: '8.2'", $quality );
+		self::assertStringContainsString( "php-version: '8.3'", $release );
+		self::assertStringNotContainsString( "php-version: '8.2'", $release );
+		self::assertStringContainsString( 'PHP 8.3 or newer', $readme );
+
+		foreach ( array( 'phpstan.neon.dist', 'phpstan-development.neon.dist', 'phpstan-real-proofs.neon.dist' ) as $config_name ) {
+			$config = file_get_contents( $root . '/' . $config_name ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local runtime-floor contract.
+			self::assertIsString( $config );
+			self::assertStringContainsString( 'phpVersion: 80300', $config, $config_name );
+			self::assertStringNotContainsString( 'phpVersion: 80200', $config, $config_name );
+		}
+	}
 }
