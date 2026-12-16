@@ -54,9 +54,8 @@ facade types; `Requires Plugins` and matching version strings are not sufficient
 ## Install
 
 This plugin is not distributed through WordPress.org. Install the release ZIP
-attached to an immutable release in this private repository. Repository access
-is required. GitHub's generated **Source code** archives are not installable
-plugin packages.
+attached to an immutable release in this repository. GitHub's generated
+**Source code** archives are not installable plugin packages.
 
 1. Install and activate the compatible RAN Booster release first.
 2. Open this repository's [Releases](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/releases)
