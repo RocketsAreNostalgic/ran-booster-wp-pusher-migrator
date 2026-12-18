@@ -78,6 +78,9 @@ final class SourceCardViewTest extends TestCase {
 		self::assertStringContainsString( 'placeholder="cred_..."', $output );
 		self::assertStringContainsString( 'Use &lt;existing&gt; Booster credentials.', $output );
 		self::assertStringContainsString( 'name="credential_id"', $output );
+		self::assertStringContainsString( 'pattern="[A-Za-z0-9_\-]{3,64}"', $output );
+		self::assertStringContainsString( 'aria-describedby="ran-booster-wp-pusher-credential-guidance"', $output );
+		self::assertStringContainsString( 'Booster’s Credentials screen', $output );
 		self::assertStringContainsString( ' required', $output );
 		self::assertStringContainsString( 'WP Pusher settings found: Not all Pusher settings can be migrated.', $output );
 		self::assertStringContainsString( '>Check</button>', $output );

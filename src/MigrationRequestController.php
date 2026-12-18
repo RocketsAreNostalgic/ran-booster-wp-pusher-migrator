@@ -233,7 +233,9 @@ final readonly class MigrationRequestController {
 			if ( 'review' === $operation ) {
 				$nonce              = wp_create_nonce( $this->migration->nonce_action( 'review', $source, $credential_id ) );
 				$outcome['review']  = $this->migration->review( $source->id, $source_fingerprint, $credential_id, $nonce );
-				$outcome['message'] = $outcome['review']->message;
+				$outcome['message'] = 'adopt' === $outcome['review']->action && ! $this->can_adopt_package( $source )
+					? $this->presenter->missing_adopt_capabilities_message( $source )
+					: $outcome['review']->message;
 				return $outcome;
 			}
 

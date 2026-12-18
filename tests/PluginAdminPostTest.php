@@ -488,10 +488,12 @@ final class PluginAdminPostTest extends TestCase {
 			);
 			$source = $this->source_package( $database );
 
-			// Review omits the Adopt button and displays the missing capability message.
+			// Review omits the Adopt button and displays the missing capability message in both row and outcome.
 			$_POST = $this->review_request( $source );
 			$this->run_handler();
 			self::assertSame( 'success', $interaction->outcome?->kind(), $label );
+			self::assertStringContainsString( $case['expected_text'], (string) $interaction->outcome->message(), $label );
+			self::assertStringNotContainsString( 'Ready to import.', (string) $interaction->outcome->message(), $label );
 			self::assertStringContainsString( $case['expected_text'], $interaction->fragment, $label );
 			self::assertStringNotContainsString( '>Adopt</button>', $interaction->fragment, $label );
 
@@ -502,6 +504,27 @@ final class PluginAdminPostTest extends TestCase {
 			self::assertStringContainsString( $case['expected_text'], (string) $interaction->outcome->message(), $label );
 			self::assertSame( 0, $portability->apply_calls, $label );
 		}
+	}
+
+	public function test_managed_row_keeps_settings_link_without_install_or_update_capabilities(): void {
+		$GLOBALS['ran_booster_wp_pusher_migrator_test_capabilities'] = array(
+			'manage_options'  => true,
+			'install_plugins' => false,
+			'update_plugins'  => false,
+			'install_themes'  => false,
+			'update_themes'   => false,
+		);
+		$database    = new AdminPostDatabase();
+		$portability = new AdminPostPortabilityFacade();
+		$portability->managed_packages['plugin:fixture/fixture.php'] = true;
+		$this->connect( $database, $portability, new AdminPostInteractionSpy() );
+
+		$output = $this->capture_panel();
+
+		self::assertStringContainsString( '<strong>Already managed by Booster</strong>', $output );
+		self::assertStringContainsString( '>Settings</a>', $output );
+		self::assertStringNotContainsString( 'Cannot adopt', $output );
+		self::assertStringNotContainsString( '>Adopt</button>', $output );
 	}
 
 	public function test_missing_source_returns_conflict_without_replacing_the_row(): void {
@@ -648,6 +671,13 @@ final class PluginAdminPostTest extends TestCase {
 		ob_start();
 		$this->controller->render_overview_prompt();
 		self::assertStringContainsString( 'WP Pusher', (string) ob_get_clean() );
+
+		// Indeterminate null from is_package_managed() keeps the Overview prompt visible and does not claim completion.
+		$portability->managed_packages['plugin:fixture/fixture.php'] = null;
+		ob_start();
+		$this->controller->render_overview_prompt();
+		self::assertStringContainsString( 'WP Pusher', (string) ob_get_clean() );
+		self::assertStringNotContainsString( 'completion-panel--visible', $this->capture_panel() );
 
 		// Once Booster manages every retained package, the Overview prompt is suppressed even though WP Pusher rows remain.
 		$portability->managed_packages['plugin:fixture/fixture.php'] = true;
@@ -1325,25 +1355,14 @@ class AdminPostDatabase {
 
 	/** @var list<array<string, mixed>> */
 	public array $rows;
-	public int $delete_result                     = 1;
-	public bool $fail_inventory_read_after_delete = false;
-	public bool $table_exists                     = true;
-	public bool $unsupported_schema               = false;
-	public string $delete_error_message           = '';
-	public bool $persist_delete_error             = false;
-	public int $fail_on_package_read              = 0;
-	public string $package_read_error_message     = '';
-	private int $package_read_count               = 0;
-	/** @var array<int|string, mixed> Variadic arguments retain named keys too. */
-	private array $prepared_values = array();
-	private bool $deleted          = false;
+	public bool $table_exists                 = true;
+	public bool $unsupported_schema           = false;
+	public int $fail_on_package_read          = 0;
+	public string $package_read_error_message = '';
+	private int $package_read_count           = 0;
 
 	public function __construct() {
 		$this->rows = array( self::fixture_row() );
-	}
-
-	public function row_count(): int {
-		return count( $this->rows );
 	}
 
 	/** @return array<string, mixed> */
@@ -1364,9 +1383,6 @@ class AdminPostDatabase {
 
 	public function get_var( string $query ): string|int|null {
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_events'][] = 'database';
-		if ( ! $this->persist_delete_error && '' !== $this->delete_error_message ) {
-			$this->last_error = '';
-		}
 		if ( str_starts_with( $query, 'SHOW TABLES' ) ) {
 			return $this->table_exists ? 'wp_wppusher_packages' : null;
 		}
@@ -1382,11 +1398,6 @@ class AdminPostDatabase {
 	public function get_results( string $query, string $output ): array {
 		unset( $output );
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_events'][] = 'database';
-		if ( $this->fail_inventory_read_after_delete
-			&& $this->deleted
-			&& str_starts_with( $query, 'SELECT `' ) ) {
-			throw new RuntimeException( 'Inventory readback failed.' );
-		}
 		if ( str_starts_with( $query, 'SELECT `' ) && $this->fail_on_package_read > 0 ) {
 			++$this->package_read_count;
 			if ( $this->package_read_count === $this->fail_on_package_read && '' !== $this->package_read_error_message ) {
@@ -1453,7 +1464,7 @@ class AdminPostDatabase {
 	}
 
 	public function prepare( string $query, mixed ...$values ): string {
-		$this->prepared_values = $values;
+		unset( $values );
 
 		return $query;
 	}
@@ -1465,58 +1476,5 @@ class AdminPostDatabase {
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_events'][] = 'option_read';
 
 		return array();
-	}
-
-	public function query( string $query ): int {
-		$GLOBALS['ran_booster_wp_pusher_migrator_test_events'][] = 'database';
-		if ( str_starts_with( $query, 'DELETE FROM `wp_wppusher_packages`' )
-			&& '' !== $this->delete_error_message ) {
-			$this->last_error = $this->delete_error_message;
-
-			return 0;
-		}
-		if ( str_starts_with( $query, 'DELETE FROM `wp_wppusher_packages`' )
-			&& 1 === $this->delete_result ) {
-			$matched   = 0;
-			$remaining = array();
-			foreach ( $this->rows as $row ) {
-				if ( $this->row_matches_delete( $query, $row ) ) {
-					++$matched;
-					continue;
-				}
-				$remaining[] = $row;
-			}
-			$this->rows    = $remaining;
-			$this->deleted = $matched > 0;
-
-			return $matched;
-		}
-
-		return $this->delete_result;
-	}
-
-	/** @param array<string, mixed> $row */
-	private function row_matches_delete( string $query, array $row ): bool {
-		$values = $this->prepared_values;
-		if ( (string) ( $row['id'] ?? '' ) !== (string) ( $values[0] ?? '' )
-			|| (string) ( $row['package'] ?? '' ) !== (string) ( $values[1] ?? '' )
-			|| (string) ( $row['repository'] ?? '' ) !== (string) ( $values[2] ?? '' )
-			|| (string) ( $row['branch'] ?? '' ) !== (string) ( $values[3] ?? '' )
-			|| (string) ( $row['type'] ?? '' ) !== (string) ( $values[4] ?? '' )
-			|| (string) ( $row['status'] ?? '' ) !== (string) ( $values[5] ?? '' )
-			|| (string) ( $row['ptd'] ?? '' ) !== (string) ( $values[6] ?? '' )
-			|| (string) ( $row['host'] ?? '' ) !== (string) ( $values[7] ?? '' )
-			|| (string) ( $row['private'] ?? '' ) !== (string) ( $values[8] ?? '' ) ) {
-			return false;
-		}
-		if ( str_contains( $query, '`subdirectory` IS NULL' ) ) {
-			return null === ( $row['subdirectory'] ?? null );
-		}
-
-		if ( array_key_exists( 9, $values ) && ( $row['subdirectory'] ?? null ) === $values[9] ) {
-			return true;
-		}
-
-		return false;
 	}
 }

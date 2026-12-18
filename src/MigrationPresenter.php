@@ -331,14 +331,14 @@ final readonly class MigrationPresenter {
 	public function missing_adopt_capabilities_message( WpPusherPackage $source ): string {
 		if ( 1 === $source->type ) {
 			return $this->translated_or_fallback(
-				__( 'Your account needs the install_plugins and update_plugins capabilities to adopt plugins.', 'ran-booster-wp-pusher-migrator' ),
-				'Your account needs the install_plugins and update_plugins capabilities to adopt plugins.'
+				__( 'Cannot adopt plugins: this account or site configuration lacks the install_plugins and update_plugins capabilities.', 'ran-booster-wp-pusher-migrator' ),
+				'Cannot adopt plugins: this account or site configuration lacks the install_plugins and update_plugins capabilities.'
 			);
 		}
 
 		return $this->translated_or_fallback(
-			__( 'Your account needs the install_themes and update_themes capabilities to adopt themes.', 'ran-booster-wp-pusher-migrator' ),
-			'Your account needs the install_themes and update_themes capabilities to adopt themes.'
+			__( 'Cannot adopt themes: this account or site configuration lacks the install_themes and update_themes capabilities.', 'ran-booster-wp-pusher-migrator' ),
+			'Cannot adopt themes: this account or site configuration lacks the install_themes and update_themes capabilities.'
 		);
 	}
 

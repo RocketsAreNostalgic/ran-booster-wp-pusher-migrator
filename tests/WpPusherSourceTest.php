@@ -529,7 +529,6 @@ final class FakeDatabase {
 
 	/** @var list<array<string, mixed>> */
 	public array $rows;
-	public int $affected_rows      = 1;
 	public bool $table_exists      = true;
 	public ?string $reported_table = null;
 	public string $table_mode      = '0';
@@ -603,50 +602,5 @@ final class FakeDatabase {
 		}
 
 		return count( $this->rows );
-	}
-
-	public function query( string $query ): int {
-		$this->queries[] = $query;
-		if ( str_starts_with( $query, 'DELETE FROM `wp_wppusher_packages`' ) && 1 === $this->affected_rows ) {
-			$matched   = 0;
-			$remaining = array();
-			foreach ( $this->rows as $row ) {
-				if ( $this->row_matches_delete( $query, $row ) ) {
-					++$matched;
-					continue;
-				}
-				$remaining[] = $row;
-			}
-			$this->rows = $remaining;
-
-			return $matched;
-		}
-
-		return $this->affected_rows;
-	}
-
-	/** @param array<string, mixed> $row */
-	private function row_matches_delete( string $query, array $row ): bool {
-		$values = $this->last_prepared_values;
-		if ( (string) ( $row['id'] ?? '' ) !== (string) ( $values[0] ?? '' )
-			|| (string) ( $row['package'] ?? '' ) !== (string) ( $values[1] ?? '' )
-			|| (string) ( $row['repository'] ?? '' ) !== (string) ( $values[2] ?? '' )
-			|| (string) ( $row['branch'] ?? '' ) !== (string) ( $values[3] ?? '' )
-			|| (string) ( $row['type'] ?? '' ) !== (string) ( $values[4] ?? '' )
-			|| (string) ( $row['status'] ?? '' ) !== (string) ( $values[5] ?? '' )
-			|| (string) ( $row['ptd'] ?? '' ) !== (string) ( $values[6] ?? '' )
-			|| (string) ( $row['host'] ?? '' ) !== (string) ( $values[7] ?? '' )
-			|| (string) ( $row['private'] ?? '' ) !== (string) ( $values[8] ?? '' ) ) {
-			return false;
-		}
-		if ( str_contains( $query, '`subdirectory` IS NULL' ) ) {
-			return null === ( $row['subdirectory'] ?? null );
-		}
-
-		if ( array_key_exists( 9, $values ) && ( $row['subdirectory'] ?? null ) === $values[9] ) {
-			return true;
-		}
-
-		return false;
 	}
 }

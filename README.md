@@ -36,8 +36,7 @@ provider webhooks.
   add-on installed and active.
 - An existing replacement Booster credential profile for each private
   repository, including private Bitbucket repositories. Enter the saved
-  credential ID (`cred_...`) shown on Booster's provider Access credentials
-  screen. The bridge never copies WP Pusher credentials.
+  credential ID (`cred_...`) shown on Booster's Credentials screen. The bridge never copies WP Pusher credentials.
 
 Compatibility follows the actual ten-column retained schema and validated record
 semantics, not an exact WP Pusher plugin version. The official 3.0.18 archive has
@@ -91,7 +90,7 @@ offered under the same slug; it is not an update feed.
    before reviewing any Bitbucket rows.
 4. Apply only candidates whose installed package and repository identity match.
    For private repositories, enter the saved Booster credential ID (`cred_...`)
-   from Booster's provider Access credentials screen.
+   from Booster's Credentials screen.
 5. Confirm the adopted Booster package is Disabled. Your WP Pusher database
    records are left untouched so switching back remains safe.
 6. After all rows are managed by Booster, delete WP Pusher through WordPress
