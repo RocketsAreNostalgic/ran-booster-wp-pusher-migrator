@@ -1,23 +1,38 @@
 # Support
 
-Start with the [README](README.md), especially its requirements, installation,
-and migration sequence. This Beta has no separate usage-question forum.
+[Open an issue](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/issues/new/choose) to ask a question, report a bug, or suggest
+a change.
 
-Use [GitHub Issues](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/issues)
-for reproducible, non-sensitive defects in the latest Beta release. Before
-opening an issue, check for an existing report and include:
+Thank you for your interest, and for taking the time to help make this project
+better. As a solo developer, I'll respond as quickly as I can, but I can't promise a timeline.
 
-- the exact WordPress, PHP, RAN Booster, Migrator, and WP Pusher versions;
-- whether the affected package is a plugin or theme;
-- the provider and whether the repository is public or private;
-- concise reproduction steps, expected behavior, and observed behavior; and
-- the checks already performed.
+This plugin is in Beta, and we support the latest version. Please check if the latest
+version still has the problem you've encountered.
 
-Never include private repository or site identities in a public issue or pull
-request. Replace them with neutral labels and use a non-sensitive reproducer;
-if that is not possible, do not publish the private material. Never post credentials, WordPress
-salts, database contents, signed URLs, customer data, or full production logs.
+The [README](README.md) covers what you need, and each step of the move.
 
-Security reports belong in the confidential channel described in
-[SECURITY.md](SECURITY.md), not in Issues. Reports are reviewed as maintainer
-capacity permits; no response or resolution time is guaranteed.
+## What to include
+
+- What you did, step by step, what you expected, and what happened instead
+- Your WordPress, PHP, RAN Booster, WP Pusher, and migrator versions
+- Whether it's a plugin or a theme, its Git host, and whether the repository is private
+
+## What to leave out
+
+Issues are public. Leave out passwords, tokens, webhook secrets, WordPress salts,
+database contents, private code, package ZIPs, private download links, full logs, customer
+data, and the names of private sites and repositories. Use made-up names instead. If you
+can't explain the problem without something private, tell us that and leave it out. A
+short piece of a log is fine once you've removed anything private from it.
+
+Leave out our own planning notes and task IDs too, and anything else that's sensitive.
+
+These rules, and the one below about security problems, cover commits and pull requests
+too.
+
+## If it isn't a support question
+
+- **For a security problem,** don't put any details in an issue, a pull request, or a
+  commit. [Tell us privately](SECURITY.md).
+- **For someone's behavior,** use the private contact in our [Code of Conduct](https://github.com/RocketsAreNostalgic/.github/blob/main/CODE_OF_CONDUCT.md).
+- **For a problem after a package has moved,** [ask in Booster's repository](https://github.com/RocketsAreNostalgic/ran-booster/issues/new/choose).

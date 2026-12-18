@@ -226,7 +226,7 @@ final class ReleaseWorkflowTest extends TestCase {
 		self::assertStringContainsString( 'Beta release is supported', $security );
 		self::assertStringContainsString( '/security/advisories/new', $security );
 		self::assertStringContainsString( '/issues', $support );
-		self::assertStringContainsString( 'no response or resolution time is guaranteed', $support );
+		self::assertStringContainsString( "I can't promise a timeline", $support );
 		self::assertStringContainsString( 'Conventional Commit', $contributing );
 		self::assertStringContainsString( 'Requires Plugins: ran-booster', $suitability );
 		self::assertStringContainsString( 'do not submit', $suitability );
