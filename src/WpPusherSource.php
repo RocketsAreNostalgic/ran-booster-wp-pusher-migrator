@@ -8,7 +8,7 @@ use Closure;
 use InvalidArgumentException;
 use Throwable;
 
-/** Validated retained WP Pusher data and package-record cleanup boundary. */
+/** Validated strictly read-only retained WP Pusher data boundary. */
 final class WpPusherSource {
 
 	public const PLUGIN = 'wppusher/wppusher.php';
@@ -224,43 +224,6 @@ final class WpPusherSource {
 			throw WpPusherSourceException::db_query_failed();
 		}
 		$this->assert_schema( $schema );
-	}
-
-	/** @phpstan-impure */
-	public function delete_exact( WpPusherPackage $expected ): bool {
-		$table  = $this->table();
-		$query  = "DELETE FROM `{$table}` WHERE `id` = %d AND CAST( `package` AS BINARY ) = CAST( %s AS BINARY ) AND CAST( `repository` AS BINARY ) = CAST( %s AS BINARY ) AND CAST( `branch` AS BINARY ) = CAST( %s AS BINARY ) AND `type` = %d AND `status` = %d AND `ptd` = %d AND CAST( `host` AS BINARY ) = CAST( %s AS BINARY ) AND `private` = %d";
-		$values = array(
-			$expected->id,
-			$expected->package,
-			$expected->repository,
-			$expected->branch,
-			$expected->type,
-			$expected->status,
-			$expected->ptd,
-			$expected->host,
-			$expected->is_private,
-		);
-		if ( null === $expected->raw_subdirectory ) {
-			$query .= ' AND `subdirectory` IS NULL';
-		} else {
-			$query   .= ' AND CAST( `subdirectory` AS BINARY ) = CAST( %s AS BINARY )';
-			$values[] = $expected->raw_subdirectory;
-		}
-
-		// PHP resolves the outer query method before evaluating its prepare argument.
-		if ( ! is_callable( array( $this->database, 'query' ) ) || ! is_callable( array( $this->database, 'prepare' ) ) ) {
-			throw WpPusherSourceException::db_cleanup_unavailable();
-		}
-		try {
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared immediately from constant columns and exact values.
-			$affected = $this->database->query( $this->database->prepare( $query, ...$values ) );
-		} catch ( Throwable $failure ) {
-			throw WpPusherSourceException::db_query_failed( $failure );
-		}
-		$this->assert_no_database_error();
-
-		return 1 === $affected;
 	}
 
 	private function is_supported_installation(): bool {

@@ -117,7 +117,7 @@ function ran_booster_wp_pusher_migrator_current_run( string $phase ): array {
 		if ( ! $source->supported_package_table_present() || ( null === $found && array() !== $rows ) ) {
 			throw new RuntimeException( 'Cleanup refuses a missing source table or changed source inventory.' );
 		}
-		if ( null !== $found && ( ! hash_equals( $expected->fingerprint(), $found->fingerprint() ) || ! $source->delete_exact( $expected ) ) ) {
+		if ( null !== $found && ( ! hash_equals( $expected->fingerprint(), $found->fingerprint() ) || 1 !== $wpdb->delete( $wpdb->prefix . 'wppusher_packages', array( 'id' => $expected->id ), array( '%d' ) ) ) ) {
 			throw new RuntimeException( 'Cleanup refuses a changed source row.' );
 		}
 		$readback = new WpPusherSource();

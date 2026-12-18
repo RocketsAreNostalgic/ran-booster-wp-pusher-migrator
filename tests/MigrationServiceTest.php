@@ -32,17 +32,22 @@ final class MigrationServiceTest extends TestCase {
 	}
 
 	#[DataProvider( 'compatible_version_provider' )]
-	public function test_compatible_seeded_data_can_be_reviewed_applied_and_cleaned_across_versions( string $version ): void {
+	public function test_compatible_seeded_data_can_be_reviewed_and_applied_read_only_across_versions( string $version ): void {
 		$database = new FakeDatabase();
 		$facade   = new FakePortabilityFacade();
 		$service  = $this->service( $facade, $database, $version );
 		$source   = $service->packages()[0];
-		$review   = $service->review( $source->id, $source->fingerprint(), null, 'nonce' );
-		$result   = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce' );
+		$rows     = $database->rows;
+
+		self::assertFalse( $service->is_package_managed( $source ) );
+
+		$review = $service->review( $source->id, $source->fingerprint(), null, 'nonce' );
+		$result = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce' );
 
 		self::assertTrue( $result->target_verified );
-		self::assertTrue( $service->cleanup( $source->id, $source->fingerprint(), $result ) );
-		self::assertSame( array(), $database->rows );
+		self::assertTrue( $service->is_package_managed( $source ) );
+		self::assertSame( $rows, $database->rows );
+		self::assertStringNotContainsString( 'DELETE ', implode( ' ', $database->queries ) );
 	}
 
 	/** @return iterable<string, array{string}> */
@@ -190,25 +195,25 @@ final class MigrationServiceTest extends TestCase {
 		self::assertSame( 'bitbucket_profile', $facade->candidate->credential_id );
 	}
 
-	public function test_cleanup_requires_verified_target_and_exact_source(): void {
+	public function test_is_package_managed_forwards_exact_type_and_identifier_without_db_writes(): void {
 		$database = new FakeDatabase();
 		$facade   = new FakePortabilityFacade();
 		$service  = $this->service( $facade, $database );
 		$source   = $service->packages()[0];
-		$verified = new PortabilityApplyResult( 'adopted', 'adopted', 'Adopted.', true );
 
-		self::assertTrue( $service->cleanup( $source->id, $source->fingerprint(), $verified ) );
-		self::assertSame( array(), $database->rows );
+		self::assertFalse( $service->is_package_managed( $source ) );
+		self::assertSame( array( 'plugin', 'fixture/fixture.php' ), $facade->managed_checks[0] ?? null );
 
-		$database   = new FakeDatabase();
-		$service    = $this->service( $facade, $database );
-		$source     = $service->packages()[0];
-		$unverified = new PortabilityApplyResult( 'failed', 'target_unverified', 'Not verified.', false );
-		self::assertFalse( $service->cleanup( $source->id, $source->fingerprint(), $unverified ) );
+		$facade->managed_return = true;
+		self::assertTrue( $service->is_package_managed( $source ) );
+
+		$facade->managed_return = null;
+		self::assertNull( $service->is_package_managed( $source ) );
 		self::assertCount( 1, $database->rows );
+		self::assertStringNotContainsString( 'DELETE ', implode( ' ', $database->queries ) );
 	}
 
-	public function test_new_request_reconstructs_cleanup_pending_and_blocked_states(): void {
+	public function test_new_request_reconstructs_managed_and_blocked_states_without_mutating_source(): void {
 		$database              = new FakeDatabase();
 		$facade                = new FakePortabilityFacade();
 		$facade->review_action = 'managed';
@@ -220,8 +225,7 @@ final class MigrationServiceTest extends TestCase {
 
 		self::assertSame( 'managed', $review->action );
 		self::assertSame( 'unchanged', $result->status );
-		self::assertTrue( $service->cleanup( $source->id, $source->fingerprint(), $result ) );
-		self::assertSame( array(), $database->rows );
+		self::assertCount( 1, $database->rows );
 
 		$database                = new FakeDatabase();
 		$facade->target_verified = false;
@@ -229,7 +233,7 @@ final class MigrationServiceTest extends TestCase {
 		$service                 = $this->service( $facade, $database );
 		$source                  = $service->packages()[0];
 		$result                  = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'nonce' );
-		self::assertFalse( $service->cleanup( $source->id, $source->fingerprint(), $result ) );
+		self::assertFalse( $result->target_verified );
 		self::assertCount( 1, $database->rows );
 	}
 
@@ -240,7 +244,7 @@ final class MigrationServiceTest extends TestCase {
 	}
 
 	#[DataProvider( 'subdirectory_migration_provider' )]
-	public function test_migrates_normalized_subdirectory_and_cleans_up_raw_stored_value(
+	public function test_migrates_normalized_subdirectory_while_leaving_raw_stored_value_untouched(
 		string $stored_subdirectory,
 		string $expected_candidate_subdirectory
 	): void {
@@ -256,29 +260,9 @@ final class MigrationServiceTest extends TestCase {
 		$result = $service->apply( $source->id, $source->fingerprint(), null, $review->fingerprint, 'apply-nonce' );
 		self::assertSame( $expected_candidate_subdirectory, $facade->candidate->subdirectory );
 		self::assertTrue( $result->target_verified );
-
-		self::assertTrue( $service->cleanup( $source->id, $source->fingerprint(), $result ) );
-		self::assertSame( array(), $database->rows );
-	}
-
-	public function test_cleanup_refuses_row_whose_stored_subdirectory_changed_between_inventory_and_cleanup(): void {
-		$database                          = new FakeDatabase();
-		$database->rows[0]['subdirectory'] = 'plugins/foo/';
-		$facade                            = new FakePortabilityFacade();
-		$service                           = $this->service( $facade, $database );
-		$source                            = $service->packages()[0];
-		$verified                          = new PortabilityApplyResult( 'adopted', 'adopted', 'Adopted.', true );
-
-		// Removing the trailing slash changes the stored column; cleanup must not delete it.
-		$database->rows[0]['subdirectory'] = 'plugins/foo';
-
-		try {
-			$service->cleanup( $source->id, $source->fingerprint(), $verified );
-			self::fail( 'Changed stored subdirectory was cleaned up.' );
-		} catch ( RuntimeException $failure ) {
-			self::assertSame( 'The WP Pusher package changed. Review it again.', $failure->getMessage() );
-		}
 		self::assertCount( 1, $database->rows );
+		self::assertSame( $stored_subdirectory, $database->rows[0]['subdirectory'] );
+		self::assertStringNotContainsString( 'DELETE ', implode( ' ', $database->queries ) );
 	}
 
 	private function service( FakePortabilityFacade $facade, ?FakeDatabase $database = null, string $version = '3.0.18' ): MigrationService {
@@ -308,6 +292,9 @@ final class FakePortabilityFacade extends PortabilityFacade {
 	public string $review_action            = 'adopt';
 	public string $apply_status             = 'adopted';
 	public bool $target_verified            = true;
+	public ?bool $managed_return            = false;
+	/** @var list<array{0: string, 1: string}> */
+	public array $managed_checks = array();
 
 	public function review( PortabilityCandidate $candidate, string $nonce ): PortabilityReviewResult {
 		$this->candidate = $candidate;
@@ -330,6 +317,9 @@ final class FakePortabilityFacade extends PortabilityFacade {
 		$this->candidate            = $candidate;
 		$this->expected_fingerprint = $expected_fingerprint;
 		$this->nonce                = $nonce;
+		if ( $this->target_verified ) {
+			$this->managed_return = true;
+		}
 
 		return new PortabilityApplyResult(
 			$this->apply_status,
@@ -337,5 +327,11 @@ final class FakePortabilityFacade extends PortabilityFacade {
 			$this->target_verified ? 'Adopted.' : 'Target changed.',
 			$this->target_verified
 		);
+	}
+
+	public function is_package_managed( string $type, string $identifier ): ?bool {
+		$this->managed_checks[] = array( $type, $identifier );
+
+		return $this->managed_return;
 	}
 }

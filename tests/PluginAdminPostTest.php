@@ -243,11 +243,10 @@ final class PluginAdminPostTest extends TestCase {
 		self::assertSame( 0, $portability->review_calls );
 	}
 
-	public function test_native_cleanup_pending_retains_typed_apply_outcome_and_source_row(): void {
-		$database                = new AdminPostDatabase();
-		$database->delete_result = 0;
-		$portability             = new AdminPostPortabilityFacade();
-		$interaction             = new AdminPostInteractionSpy();
+	public function test_native_apply_preserves_source_row_and_shows_already_managed_state(): void {
+		$database    = new AdminPostDatabase();
+		$portability = new AdminPostPortabilityFacade();
+		$interaction = new AdminPostInteractionSpy();
 		$this->connect( $database, $portability, $interaction );
 		$source = $this->source_package( $database );
 		$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
@@ -258,7 +257,8 @@ final class PluginAdminPostTest extends TestCase {
 
 		self::assertCount( 1, $database->rows );
 		self::assertStringContainsString( 'Imported.', $output );
-		self::assertStringContainsString( 'its old WP Pusher record remains', $output );
+		self::assertStringContainsString( '<strong>Already managed by Booster</strong>', $output );
+		self::assertStringContainsString( 'WP Pusher record left untouched.', $output );
 		self::assertStringContainsString( 'fixture/fixture.php', $output );
 	}
 
@@ -353,7 +353,7 @@ final class PluginAdminPostTest extends TestCase {
 		self::assertCount( 1, $database->rows );
 	}
 
-	public function test_verified_apply_deletes_exact_source_and_returns_imported_manage_row(): void {
+	public function test_verified_apply_preserves_exact_source_and_returns_imported_manage_row(): void {
 		$database    = new AdminPostDatabase();
 		$portability = new AdminPostPortabilityFacade();
 		$interaction = new AdminPostInteractionSpy();
@@ -367,9 +367,10 @@ final class PluginAdminPostTest extends TestCase {
 		self::assertSame( 'success', $interaction->outcome?->kind() );
 		self::assertSame( 'wp-pusher:import-package', $interaction->outcome->request()->operation() );
 		self::assertSame( $review_fingerprint, $portability->expected_review_fingerprint );
-		self::assertSame( array(), $database->rows );
+		self::assertCount( 1, $database->rows );
 		self::assertStringContainsString( 'data-ran-booster-wp-pusher-migration-complete="true"', $interaction->fragment );
 		self::assertStringContainsString( '<strong>Adopted</strong>', $interaction->fragment );
+		self::assertStringContainsString( 'WP Pusher record left untouched.', $interaction->fragment );
 		self::assertStringContainsString( '>Settings</a>', $interaction->fragment );
 		self::assertStringContainsString(
 			'href="https://example.test/wp-admin/admin.php?page=ran-booster-plugins&amp;package=fixture%2Ffixture.php"',
@@ -378,7 +379,7 @@ final class PluginAdminPostTest extends TestCase {
 		self::assertStringNotContainsString( 'deployment remains off', strtolower( $interaction->fragment ) );
 	}
 
-	public function test_apply_does_not_mark_completion_while_another_source_remains(): void {
+	public function test_apply_does_not_mark_completion_while_another_unmanaged_source_remains(): void {
 		$database             = new AdminPostDatabase();
 		$remaining            = AdminPostDatabase::fixture_row();
 		$remaining['id']      = '2';
@@ -392,27 +393,29 @@ final class PluginAdminPostTest extends TestCase {
 
 		$this->run_handler();
 
-		self::assertCount( 1, $database->rows );
-		self::assertSame( 'other/other.php', $database->rows[0]['package'] );
+		self::assertCount( 2, $database->rows );
 		self::assertStringContainsString( '>Settings</a>', $interaction->fragment );
 		self::assertStringNotContainsString( 'data-ran-booster-wp-pusher-migration-complete', $interaction->fragment );
 	}
 
 	public function test_completion_readback_failure_does_not_claim_completion(): void {
-		$database                                   = new AdminPostDatabase();
-		$database->fail_inventory_read_after_delete = true;
-		$portability                                = new AdminPostPortabilityFacade();
-		$interaction                                = new AdminPostInteractionSpy();
+		$database                             = new AdminPostDatabase();
+		$database->fail_on_package_read       = 4;
+		$database->package_read_error_message = 'Inventory readback failed.';
+		$portability                          = new AdminPostPortabilityFacade();
+		$interaction                          = new AdminPostInteractionSpy();
 		$this->connect( $database, $portability, $interaction );
 		$source = $this->source_package( $database );
 		$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( '9', 64 ) );
 
 		$this->run_handler();
 
+		self::assertSame( 1, $portability->apply_calls );
+		self::assertSame( 'success', $interaction->outcome?->kind() );
 		self::assertStringNotContainsString( 'data-ran-booster-wp-pusher-migration-complete', $interaction->fragment );
 	}
 
-	public function test_already_managed_apply_returns_one_line_verified_status(): void {
+	public function test_already_managed_apply_returns_already_managed_status(): void {
 		$database                  = new AdminPostDatabase();
 		$portability               = new AdminPostPortabilityFacade();
 		$portability->apply_status = 'unchanged';
@@ -423,29 +426,82 @@ final class PluginAdminPostTest extends TestCase {
 
 		$this->run_handler();
 
-		self::assertStringContainsString( '<strong>Adoption verified</strong>', $interaction->fragment );
-		self::assertStringNotContainsString( 'Managed by Booster.', $interaction->fragment );
+		self::assertStringContainsString( '<strong>Already managed by Booster</strong>', $interaction->fragment );
 		self::assertStringContainsString( '>Settings</a>', $interaction->fragment );
 	}
 
-	public function test_cleanup_pending_uses_bounded_local_failure_and_keeps_source(): void {
-		$database                = new AdminPostDatabase();
-		$database->delete_result = 0;
-		$portability             = new AdminPostPortabilityFacade();
-		$interaction             = new AdminPostInteractionSpy();
-		$this->connect( $database, $portability, $interaction );
-		$source = $this->source_package( $database );
-		$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( 'd', 64 ) );
-
-		$this->run_handler();
-
-		self::assertSame( 'validation_failure', $interaction->outcome?->kind() );
-		self::assertSame(
-			'Booster verified the adopted package, but its exact WP Pusher source record could not be removed. Keep WP Pusher inactive and try again.',
-			$interaction->outcome->message()
+	public function test_adopt_requires_install_and_update_capabilities_for_plugins_and_themes(): void {
+		$cases = array(
+			'plugin missing install_plugins' => array(
+				'type'          => '1',
+				'package'       => 'fixture/fixture.php',
+				'missing_cap'   => 'install_plugins',
+				'expected_text' => 'install_plugins and update_plugins',
+			),
+			'plugin missing update_plugins'  => array(
+				'type'          => '1',
+				'package'       => 'fixture/fixture.php',
+				'missing_cap'   => 'update_plugins',
+				'expected_text' => 'install_plugins and update_plugins',
+			),
+			'theme missing install_themes'   => array(
+				'type'          => '2',
+				'package'       => 'booster-fixture-theme',
+				'missing_cap'   => 'install_themes',
+				'expected_text' => 'install_themes and update_themes',
+			),
+			'theme missing update_themes'    => array(
+				'type'          => '2',
+				'package'       => 'booster-fixture-theme',
+				'missing_cap'   => 'update_themes',
+				'expected_text' => 'install_themes and update_themes',
+			),
 		);
-		self::assertLessThanOrEqual( 255, strlen( (string) $interaction->outcome->message() ) );
-		self::assertCount( 1, $database->rows );
+
+		foreach ( $cases as $label => $case ) {
+			$capabilities                         = array(
+				'manage_options'  => true,
+				'install_plugins' => true,
+				'update_plugins'  => true,
+				'install_themes'  => true,
+				'update_themes'   => true,
+			);
+			$capabilities[ $case['missing_cap'] ] = false;
+			$GLOBALS['ran_booster_wp_pusher_migrator_test_capabilities'] = $capabilities;
+			$database       = new AdminPostDatabase();
+			$row            = AdminPostDatabase::fixture_row();
+			$row['type']    = $case['type'];
+			$row['package'] = $case['package'];
+			$database->rows = array( $row );
+			$portability    = new AdminPostPortabilityFacade();
+			$interaction    = new AdminPostInteractionSpy();
+			$this->connect_custom(
+				$database,
+				$portability,
+				$interaction,
+				null,
+				array(),
+				array(),
+				false,
+				null,
+				static fn ( string $stylesheet ): object => new FakeTheme( $stylesheet, true )
+			);
+			$source = $this->source_package( $database );
+
+			// Review omits the Adopt button and displays the missing capability message.
+			$_POST = $this->review_request( $source );
+			$this->run_handler();
+			self::assertSame( 'success', $interaction->outcome?->kind(), $label );
+			self::assertStringContainsString( $case['expected_text'], $interaction->fragment, $label );
+			self::assertStringNotContainsString( '>Adopt</button>', $interaction->fragment, $label );
+
+			// Direct apply POST fails closed without invoking PortabilityFacade::apply().
+			$_POST = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
+			$this->run_handler();
+			self::assertSame( 'validation_failure', $interaction->outcome->kind(), $label );
+			self::assertStringContainsString( $case['expected_text'], (string) $interaction->outcome->message(), $label );
+			self::assertSame( 0, $portability->apply_calls, $label );
+		}
 	}
 
 	public function test_missing_source_returns_conflict_without_replacing_the_row(): void {
@@ -578,14 +634,28 @@ final class PluginAdminPostTest extends TestCase {
 		self::assertContains( 'option_read', $GLOBALS['ran_booster_wp_pusher_migrator_test_events'] );
 	}
 
-	public function test_overview_prompt_requires_a_retained_row_in_supported_inactive_table(): void {
+	public function test_overview_prompt_requires_an_unmanaged_retained_row_in_supported_inactive_table(): void {
 		$database       = new AdminPostDatabase();
 		$database->rows = array();
-		$this->connect( $database, new AdminPostPortabilityFacade(), new AdminPostInteractionSpy() );
+		$portability    = new AdminPostPortabilityFacade();
+		$this->connect( $database, $portability, new AdminPostInteractionSpy() );
 		ob_start();
 		$this->controller->render_overview_prompt();
 		self::assertSame( '', (string) ob_get_clean() );
 
+		// Valid unmanaged row shows the prompt.
+		$database->rows = array( AdminPostDatabase::fixture_row() );
+		ob_start();
+		$this->controller->render_overview_prompt();
+		self::assertStringContainsString( 'WP Pusher', (string) ob_get_clean() );
+
+		// Once Booster manages every retained package, the Overview prompt is suppressed even though WP Pusher rows remain.
+		$portability->managed_packages['plugin:fixture/fixture.php'] = true;
+		ob_start();
+		$this->controller->render_overview_prompt();
+		self::assertSame( '', (string) ob_get_clean() );
+
+		// A rejected row keeps the prompt visible.
 		$row                 = AdminPostDatabase::fixture_row();
 		$row['subdirectory'] = '../invalid';
 		$database->rows      = array( $row );
@@ -595,15 +665,9 @@ final class PluginAdminPostTest extends TestCase {
 	}
 
 	public function test_overview_prompt_suppresses_errors_and_respects_authority(): void {
-		$database = new class() extends AdminPostDatabase {
-			public function get_var( string $query ): string|int|null {
-				if ( str_starts_with( $query, 'SELECT 1 FROM' ) ) {
-					throw new RuntimeException( 'Probe failed.' );
-				}
-
-				return parent::get_var( $query );
-			}
-		};
+		$database                             = new AdminPostDatabase();
+		$database->fail_on_package_read       = 1;
+		$database->package_read_error_message = 'Database query failed.';
 		$this->connect( $database, new AdminPostPortabilityFacade(), new AdminPostInteractionSpy() );
 		ob_start();
 		$this->controller->render_overview_prompt();
@@ -769,7 +833,7 @@ final class PluginAdminPostTest extends TestCase {
 
 		$output = $this->capture_panel();
 
-		self::assertSame( array(), $database->rows );
+		self::assertCount( 1, $database->rows );
 		self::assertStringContainsString( 'completion-panel--visible', $output );
 		self::assertStringContainsString( 'Migration complete!', $output );
 		self::assertStringNotContainsString( 'notice-info', $output );
@@ -799,163 +863,15 @@ final class PluginAdminPostTest extends TestCase {
 		self::assertStringNotContainsString( '<script', $panel );
 		self::assertStringNotContainsString( 'notice-error', $panel );
 
-		// Adopting the valid trailing-slash row cleans up only the valid row and keeps completion off.
+		// Adopting the valid trailing-slash row preserves both WP Pusher rows and keeps completion off.
 		$source = $this->source_package( $database );
 		$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
 		$this->run_handler();
 
 		self::assertSame( 'plugins/foo', $portability->candidate?->subdirectory );
-		self::assertCount( 1, $database->rows );
-		self::assertSame( 'bad/bad.php', $database->rows[0]['package'] );
+		self::assertCount( 2, $database->rows );
 		self::assertStringContainsString( '>Settings</a>', $interaction->fragment );
 		self::assertStringNotContainsString( 'data-ran-booster-wp-pusher-migration-complete', $interaction->fragment );
-	}
-
-	public function test_fragment_apply_preserves_verified_adoption_and_diagnostic_when_cleanup_throws_db_error(): void {
-		$database                       = new AdminPostDatabase();
-		$database->delete_error_message = "SQLSTATE[42000]: DELETE FROM `wp_wppusher_packages` WHERE secret_col = 'leak'";
-		$portability                    = new AdminPostPortabilityFacade();
-		$interaction                    = new AdminPostInteractionSpy();
-		$this->connect( $database, $portability, $interaction );
-		$source = $this->source_package( $database );
-		$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
-
-		$this->run_handler();
-
-		self::assertSame( 1, $portability->apply_calls );
-		self::assertCount( 1, $database->rows );
-		self::assertSame( 'validation_failure', $interaction->outcome?->kind() );
-		$message = (string) $interaction->outcome->message();
-		self::assertStringContainsString(
-			'Booster verified the adopted package, but its exact WP Pusher source record could not be removed. Keep WP Pusher inactive and try again.',
-			$message
-		);
-		self::assertStringContainsString(
-			'Could not access WP Pusher data: a database query failed (code: db_query_failed).',
-			$message
-		);
-		self::assertLessThanOrEqual( 255, strlen( $message ) );
-		self::assertStringNotContainsString( 'SQLSTATE', $message );
-		self::assertStringNotContainsString( 'DELETE FROM', $message );
-		self::assertStringNotContainsString( 'secret_col', $message );
-	}
-
-	public function test_native_apply_preserves_verified_adoption_and_diagnostic_when_cleanup_throws_db_error(): void {
-		// Case 1: delete_exact() fails with $wpdb->last_error, then subsequent inventory() read succeeds.
-		$database                       = new AdminPostDatabase();
-		$database->delete_error_message = "SQLSTATE[42000]: DELETE FROM `wp_wppusher_packages` WHERE secret_col = 'leak'";
-		$portability                    = new AdminPostPortabilityFacade();
-		$interaction                    = new AdminPostInteractionSpy();
-		$this->connect( $database, $portability, $interaction );
-		$source = $this->source_package( $database );
-		$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
-
-		$output = $this->capture_panel();
-
-		self::assertSame( 1, $portability->apply_calls );
-		self::assertCount( 1, $database->rows );
-		self::assertStringContainsString( 'class="notice notice-success inline"', $output );
-		self::assertStringContainsString( 'Imported.', $output );
-		self::assertStringContainsString( 'its old WP Pusher record remains', $output );
-		self::assertStringContainsString(
-			'Could not access WP Pusher data: a database query failed (code: db_query_failed).',
-			$output
-		);
-		self::assertStringContainsString( 'fixture/fixture.php', $output );
-		self::assertStringNotContainsString( 'SQLSTATE', $output );
-		self::assertStringNotContainsString( 'DELETE FROM', $output );
-		self::assertStringNotContainsString( 'secret_col', $output );
-
-		// Case 2: delete_exact() fails with $wpdb->last_error AND subsequent inventory() read also throws.
-		$database                       = new AdminPostDatabase();
-		$database->delete_error_message = "SQLSTATE[42000]: DELETE FROM `wp_wppusher_packages` WHERE secret_col = 'leak'";
-		$database->persist_delete_error = true;
-		$portability                    = new AdminPostPortabilityFacade();
-		$interaction                    = new AdminPostInteractionSpy();
-		$this->connect( $database, $portability, $interaction );
-		$source = $this->source_package( $database );
-		$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
-
-		$output_with_read_error = $this->capture_panel();
-
-		self::assertSame( 1, $portability->apply_calls );
-		self::assertCount( 1, $database->rows );
-		self::assertStringContainsString( 'class="notice notice-success inline"', $output_with_read_error );
-		self::assertStringContainsString( 'Imported.', $output_with_read_error );
-		self::assertStringContainsString( 'its old WP Pusher record remains', $output_with_read_error );
-		self::assertStringContainsString( 'class="notice notice-error inline"', $output_with_read_error );
-		self::assertStringContainsString(
-			'Could not access WP Pusher data: a database query failed (code: db_query_failed).',
-			$output_with_read_error
-		);
-		self::assertStringNotContainsString( 'SQLSTATE', $output_with_read_error );
-		self::assertStringNotContainsString( 'DELETE FROM', $output_with_read_error );
-		self::assertStringNotContainsString( 'secret_col', $output_with_read_error );
-	}
-
-	public function test_fragment_cleanup_message_uses_compact_multibyte_translation_when_combined_exceeds_255_bytes(): void {
-		$long_cleanup_translation  = 'Booster は採用済みパッケージを検証しましたが、WP Pusher のソースレコードを削除できませんでした。WP Pusher を無効のままにして再試行してください。';
-		$long_db_error_translation = 'WP Pusher データにアクセスできませんでした: データベースクエリが失敗しました (code: db_query_failed)。';
-		$compact_translation       = 'Booster は採用を検証済みですが、WP Pusher レコードが残っています';
-		$GLOBALS['ran_booster_wp_pusher_migrator_test_translations'] = array(
-			'Booster verified the adopted package, but its exact WP Pusher source record could not be removed. Keep WP Pusher inactive and try again.' => $long_cleanup_translation,
-			'Could not access WP Pusher data: a database query failed'                                                                                  => $long_db_error_translation,
-			'Booster verified the adopted package, but its WP Pusher record remains'                                                                  => $compact_translation,
-		);
-		self::assertGreaterThan( 255, strlen( $long_cleanup_translation . ' ' . $long_db_error_translation ) );
-
-		$database                       = new AdminPostDatabase();
-		$database->delete_error_message = "SQLSTATE[42000]: DELETE FROM `wp_wppusher_packages` WHERE secret_col = 'leak'";
-		$portability                    = new AdminPostPortabilityFacade();
-		$interaction                    = new AdminPostInteractionSpy();
-		$this->connect( $database, $portability, $interaction );
-		$source = $this->source_package( $database );
-		$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
-
-		$this->run_handler();
-
-		self::assertSame( 'validation_failure', $interaction->outcome?->kind() );
-		$message = (string) $interaction->outcome->message();
-		self::assertSame( $compact_translation . ' (code: db_query_failed).', $message );
-		self::assertLessThanOrEqual( 255, strlen( $message ) );
-		self::assertTrue( 1 === preg_match( '//u', $message ) );
-		self::assertStringContainsString( '(code: db_query_failed)', $message );
-		self::assertStringNotContainsString( 'SQLSTATE', $message );
-		self::assertStringNotContainsString( 'secret_col', $message );
-	}
-
-	public function test_fragment_cleanup_message_falls_back_to_bounded_ascii_retaining_code_when_all_translations_exceed_255_bytes(): void {
-		$oversized_multibyte = str_repeat( '検証済み・未削除・Éé ', 16 );
-		$GLOBALS['ran_booster_wp_pusher_migrator_test_translations'] = array(
-			'Booster verified the adopted package, but its exact WP Pusher source record could not be removed. Keep WP Pusher inactive and try again.' => $oversized_multibyte,
-			'Could not access WP Pusher data: a database query failed'                                                                                  => $oversized_multibyte,
-			'Booster verified the adopted package, but its WP Pusher record remains'                                                                  => $oversized_multibyte,
-		);
-		self::assertGreaterThan( 255, strlen( $oversized_multibyte ) );
-
-		$database                       = new AdminPostDatabase();
-		$database->delete_error_message = "SQLSTATE[42000]: DELETE FROM `wp_wppusher_packages` WHERE secret_col = 'leak'";
-		$portability                    = new AdminPostPortabilityFacade();
-		$interaction                    = new AdminPostInteractionSpy();
-		$this->connect( $database, $portability, $interaction );
-		$source = $this->source_package( $database );
-		$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
-
-		$this->run_handler();
-
-		self::assertSame( 'validation_failure', $interaction->outcome?->kind() );
-		$message = (string) $interaction->outcome->message();
-		self::assertSame(
-			'Booster verified the adopted package, but its WP Pusher record remains (code: db_query_failed).',
-			$message
-		);
-		self::assertLessThanOrEqual( 255, strlen( $message ) );
-		self::assertTrue( 1 === preg_match( '//u', $message ) );
-		self::assertStringContainsString( 'verified the adopted package', $message );
-		self::assertStringContainsString( 'WP Pusher record remains', $message );
-		self::assertStringContainsString( '(code: db_query_failed)', $message );
-		self::assertStringNotContainsString( 'SQLSTATE', $message );
-		self::assertStringNotContainsString( 'secret_col', $message );
 	}
 
 	public function test_fragment_review_and_apply_bound_long_translated_second_read_db_error_and_retain_code(): void {
@@ -1043,8 +959,8 @@ final class PluginAdminPostTest extends TestCase {
 			$database->rows        = array( AdminPostDatabase::fixture_row(), $second_row );
 			$portability           = new AdminPostPortabilityFacade();
 			$interaction           = new AdminPostInteractionSpy();
-			$plugins_provider      = static function () use ( $database ): array {
-				return 1 === $database->row_count()
+			$plugins_provider      = static function () use ( $portability ): array {
+				return $portability->apply_calls > 0
 					? array()
 					: array( WpPusherSource::PLUGIN => array( 'Version' => '3.0.18' ) );
 			};
@@ -1054,8 +970,8 @@ final class PluginAdminPostTest extends TestCase {
 
 			if ( 'native' === $transport ) {
 				$output = $this->capture_panel();
-				self::assertCount( 1, $database->rows );
-				self::assertSame( 'other/other.php', $database->rows[0]['package'] );
+				self::assertCount( 2, $database->rows );
+				self::assertSame( 'fixture/fixture.php', $database->rows[0]['package'] );
 				self::assertStringContainsString( 'Imported.', $output );
 				self::assertStringContainsString( 'No WP Pusher packages were detected. WP Pusher is not installed on this site.', $output );
 				self::assertStringNotContainsString( 'completion-panel--visible', $output );
@@ -1064,8 +980,8 @@ final class PluginAdminPostTest extends TestCase {
 			}
 
 			$this->run_handler();
-			self::assertCount( 1, $database->rows );
-			self::assertSame( 'other/other.php', $database->rows[0]['package'] );
+			self::assertCount( 2, $database->rows );
+			self::assertSame( 'fixture/fixture.php', $database->rows[0]['package'] );
 			self::assertSame( 'success', $interaction->outcome?->kind() );
 			self::assertStringContainsString( '>Settings</a>', $interaction->fragment );
 			self::assertStringNotContainsString( 'data-ran-booster-wp-pusher-migration-complete', $interaction->fragment );
@@ -1111,17 +1027,6 @@ final class PluginAdminPostTest extends TestCase {
 				self::assertStringNotContainsString( 'secret_table', $native_output, 'native_' . $operation . ':' . $variant );
 			}
 
-			// Native cleanup database failure.
-			$cleanup_db                       = new AdminPostDatabase();
-			$cleanup_db->delete_error_message = "SQLSTATE[42000]: DELETE FROM `wp_wppusher_packages` WHERE secret_col = 'leak'";
-			$this->connect( $cleanup_db, new AdminPostPortabilityFacade(), new AdminPostInteractionSpy() );
-			$source         = $this->source_package( $cleanup_db );
-			$_POST          = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
-			$cleanup_output = $this->capture_panel();
-			self::assertStringContainsString( '(code: db_query_failed)', $cleanup_output, 'native_cleanup:' . $variant );
-			self::assertStringNotContainsString( 'SQLSTATE', $cleanup_output, 'native_cleanup:' . $variant );
-			self::assertStringNotContainsString( 'secret_col', $cleanup_output, 'native_cleanup:' . $variant );
-
 			// Fragment review and apply second-read database failures.
 			foreach ( array( 'review', 'apply' ) as $operation ) {
 				$frag_db  = new AdminPostDatabase();
@@ -1142,22 +1047,6 @@ final class PluginAdminPostTest extends TestCase {
 				self::assertStringNotContainsString( 'SQLSTATE', $message, 'fragment_' . $operation . ':' . $variant );
 				self::assertStringNotContainsString( 'secret_table', $message, 'fragment_' . $operation . ':' . $variant );
 			}
-
-			// Fragment cleanup database failure.
-			$frag_cleanup_db                       = new AdminPostDatabase();
-			$frag_cleanup_db->delete_error_message = "SQLSTATE[42000]: DELETE FROM `wp_wppusher_packages` WHERE secret_col = 'leak'";
-			$frag_cleanup_spy                      = new AdminPostInteractionSpy();
-			$this->connect( $frag_cleanup_db, new AdminPostPortabilityFacade(), $frag_cleanup_spy );
-			$source = $this->source_package( $frag_cleanup_db );
-			$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
-			$this->run_handler();
-			self::assertSame( 'validation_failure', $frag_cleanup_spy->outcome?->kind(), 'fragment_cleanup:' . $variant );
-			$cleanup_message = (string) $frag_cleanup_spy->outcome->message();
-			self::assertLessThanOrEqual( 255, strlen( $cleanup_message ), 'fragment_cleanup:' . $variant );
-			self::assertSame( 1, preg_match( '//u', $cleanup_message ), 'fragment_cleanup:' . $variant );
-			self::assertStringContainsString( '(code: db_query_failed)', $cleanup_message, 'fragment_cleanup:' . $variant );
-			self::assertStringNotContainsString( 'SQLSTATE', $cleanup_message, 'fragment_cleanup:' . $variant );
-			self::assertStringNotContainsString( 'secret_col', $cleanup_message, 'fragment_cleanup:' . $variant );
 		}
 	}
 
@@ -1230,62 +1119,6 @@ final class PluginAdminPostTest extends TestCase {
 		}
 	}
 
-	public function test_fragment_cleanup_retains_verified_adoption_remaining_record_and_code_with_empty_translations(): void {
-		$cases = array(
-			'empty_all'               => array(
-				'translations'     => array(
-					'Booster verified the adopted package, but its exact WP Pusher source record could not be removed. Keep WP Pusher inactive and try again.' => '',
-					'Booster verified the adopted package, but its WP Pusher record remains' => '',
-					'Could not access WP Pusher data: a database query failed' => '',
-					'Could not access WP Pusher data' => '',
-				),
-				'record_substring' => 'source record could not be removed',
-			),
-			'empty_with_short_db'     => array(
-				'translations'     => array(
-					'Booster verified the adopted package, but its exact WP Pusher source record could not be removed. Keep WP Pusher inactive and try again.' => '',
-					'Booster verified the adopted package, but its WP Pusher record remains'                                                                  => '',
-					'Could not access WP Pusher data: a database query failed'                                                                                  => 'WP Pusher エラー。',
-				),
-				'record_substring' => 'source record could not be removed',
-			),
-			'empty_with_oversized_db' => array(
-				'translations'     => array(
-					'Booster verified the adopted package, but its exact WP Pusher source record could not be removed. Keep WP Pusher inactive and try again.' => '',
-					'Booster verified the adopted package, but its WP Pusher record remains'                                                                  => '',
-					'Could not access WP Pusher data: a database query failed'                                                                                  => str_repeat( 'データベース照会エラー・', 14 ),
-				),
-				'record_substring' => 'WP Pusher record remains',
-			),
-		);
-
-		foreach ( $cases as $name => $case ) {
-			$GLOBALS['ran_booster_wp_pusher_migrator_test_translations'] = $case['translations'];
-
-			$database                       = new AdminPostDatabase();
-			$database->delete_error_message = "SQLSTATE[42000]: DELETE FROM `wp_wppusher_packages` WHERE secret_col = 'leak'";
-			$portability                    = new AdminPostPortabilityFacade();
-			$interaction                    = new AdminPostInteractionSpy();
-			$this->connect( $database, $portability, $interaction );
-			$source = $this->source_package( $database );
-			$_POST  = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
-
-			$this->run_handler();
-
-			self::assertSame( 1, $portability->apply_calls, $name );
-			self::assertCount( 1, $database->rows, $name );
-			self::assertSame( 'validation_failure', $interaction->outcome?->kind(), $name );
-			$message = (string) $interaction->outcome->message();
-			self::assertLessThanOrEqual( 255, strlen( $message ), $name );
-			self::assertSame( 1, preg_match( '//u', $message ), $name );
-			self::assertStringContainsString( 'Booster verified the adopted package', $message, $name );
-			self::assertStringContainsString( $case['record_substring'], $message, $name );
-			self::assertStringContainsString( '(code: db_query_failed)', $message, $name );
-			self::assertStringNotContainsString( 'SQLSTATE', $message, $name );
-			self::assertStringNotContainsString( 'secret_col', $message, $name );
-		}
-	}
-
 	private function capture_panel(): string {
 		ob_start();
 		$this->controller->render_panel();
@@ -1315,6 +1148,7 @@ final class PluginAdminPostTest extends TestCase {
 	 * @param array<int, string>                                     $active_plugins
 	 * @param array<string, mixed>                                   $network_active_plugins
 	 * @param (callable():array<string, array<string, mixed>>)|null  $plugins_provider
+	 * @param (callable(string):object)|null                         $theme_provider
 	 */
 	private function connect_custom(
 		object $database,
@@ -1324,7 +1158,8 @@ final class PluginAdminPostTest extends TestCase {
 		array $active_plugins = array(),
 		array $network_active_plugins = array(),
 		bool $multisite = false,
-		?callable $plugins_provider = null
+		?callable $plugins_provider = null,
+		?callable $theme_provider = null
 	): void {
 		$installed_plugins = $plugins ?? array( WpPusherSource::PLUGIN => array( 'Version' => '3.0.18' ) );
 		$source            = new WpPusherSource(
@@ -1335,7 +1170,8 @@ final class PluginAdminPostTest extends TestCase {
 			static fn (): bool => $multisite
 		);
 		$factory           = new CandidateFactory(
-			static fn (): array => array( 'fixture/fixture.php' => array( 'Name' => 'Fixture Plugin' ) )
+			static fn (): array => array( 'fixture/fixture.php' => array( 'Name' => 'Fixture Plugin' ) ),
+			$theme_provider
 		);
 		$service           = new MigrationService( $source, $factory, $portability );
 		$presenter         = new MigrationPresenter( $factory, $interaction );
@@ -1431,6 +1267,8 @@ final class AdminPostPortabilityFacade extends PortabilityFacade {
 	public bool $target_verified               = true;
 	public ?RuntimeException $review_failure   = null;
 	public ?PortabilityCandidate $candidate    = null;
+	/** @var array<string, ?bool> */
+	public array $managed_packages = array();
 
 	public function review( PortabilityCandidate $candidate, string $nonce ): PortabilityReviewResult {
 		unset( $nonce );
@@ -1459,6 +1297,9 @@ final class AdminPostPortabilityFacade extends PortabilityFacade {
 		++$this->apply_calls;
 		$this->candidate                   = $candidate;
 		$this->expected_review_fingerprint = $expected_fingerprint;
+		if ( $this->target_verified ) {
+			$this->managed_packages[ $candidate->type . ':' . $candidate->identifier ] = true;
+		}
 
 		return new PortabilityApplyResult(
 			$this->apply_status,
@@ -1466,6 +1307,12 @@ final class AdminPostPortabilityFacade extends PortabilityFacade {
 			$this->target_verified ? 'Imported.' : 'Target changed.',
 			$this->target_verified
 		);
+	}
+
+	public function is_package_managed( string $type, string $identifier ): ?bool {
+		$key = $type . ':' . $identifier;
+
+		return array_key_exists( $key, $this->managed_packages ) ? $this->managed_packages[ $key ] : false;
 	}
 }
 

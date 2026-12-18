@@ -248,11 +248,11 @@ final class PluginLifecycleTest extends TestCase {
 		);
 
 		yield 'migrator older on portability api' => array(
-			6,
+			7,
 			3,
 			array(
 				'RAN Booster WP Pusher Migrator needs an update',
-				'Portability API 6; requires 5',
+				'Portability API 7; requires 6',
 				$extensions_link,
 				$migrator_plugins_link,
 			),
@@ -263,7 +263,7 @@ final class PluginLifecycleTest extends TestCase {
 		);
 
 		yield 'migrator older on admin interaction api' => array(
-			5,
+			6,
 			4,
 			array(
 				'RAN Booster WP Pusher Migrator needs an update',
@@ -278,11 +278,11 @@ final class PluginLifecycleTest extends TestCase {
 		);
 
 		yield 'migrator older on both apis' => array(
-			6,
+			7,
 			4,
 			array(
 				'RAN Booster WP Pusher Migrator needs an update',
-				'Portability API 6; requires 5, Admin Interaction API 4; requires 3',
+				'Portability API 7; requires 6, Admin Interaction API 4; requires 3',
 				$extensions_link,
 				$migrator_plugins_link,
 			),
@@ -292,11 +292,11 @@ final class PluginLifecycleTest extends TestCase {
 		);
 
 		yield 'booster older on portability api' => array(
-			4,
+			5,
 			3,
 			array(
 				'RAN Booster needs an update',
-				'Portability API 4; requires 5',
+				'Portability API 5; requires 6',
 				$booster_plugins_link,
 			),
 			array(
@@ -307,7 +307,7 @@ final class PluginLifecycleTest extends TestCase {
 		);
 
 		yield 'booster older on admin interaction api' => array(
-			5,
+			6,
 			2,
 			array(
 				'RAN Booster needs an update',
@@ -322,7 +322,7 @@ final class PluginLifecycleTest extends TestCase {
 		);
 
 		yield 'booster missing admin interaction api' => array(
-			5,
+			6,
 			null,
 			array(
 				'RAN Booster needs an update',
@@ -337,11 +337,11 @@ final class PluginLifecycleTest extends TestCase {
 		);
 
 		yield 'mixed api mismatch across gates' => array(
-			6,
+			7,
 			2,
 			array(
 				'needs a compatible RAN Booster release',
-				'Portability API 6; requires 5, Admin Interaction API 2; requires 3',
+				'Portability API 7; requires 6, Admin Interaction API 2; requires 3',
 				$extensions_link,
 				$booster_plugins_link,
 			),
@@ -398,7 +398,7 @@ final class PluginLifecycleTest extends TestCase {
 	#[PreserveGlobalState( false )]
 	public function test_compatibility_notice_escapes_urls_labels_and_translations(): void {
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Supply the exact WordPress or Core capability constant consumed by the host-contract fixture.
-		define( 'RAN_BOOSTER_PORTABILITY_API_VERSION', 6 );
+		define( 'RAN_BOOSTER_PORTABILITY_API_VERSION', 7 );
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Supply the exact WordPress or Core capability constant consumed by the host-contract fixture.
 		define( 'RAN_BOOSTER_ADMIN_INTERACTION_API_VERSION', 3 );
 
@@ -426,12 +426,12 @@ final class PluginLifecycleTest extends TestCase {
 	/** @return iterable<string, array{?int, ?int, list<string>, bool}> */
 	public static function incompatible_api_markers(): iterable {
 		$markers = array(
-			'old portability'     => array( 4, 3 ),
-			'future portability'  => array( 6, 3 ),
+			'old portability'     => array( 5, 3 ),
+			'future portability'  => array( 7, 3 ),
 			'missing portability' => array( null, 3 ),
-			'old interaction'     => array( 5, 2 ),
-			'future interaction'  => array( 5, 4 ),
-			'missing interaction' => array( 5, null ),
+			'old interaction'     => array( 6, 2 ),
+			'future interaction'  => array( 6, 4 ),
+			'missing interaction' => array( 6, null ),
 		);
 		foreach ( $markers as $label => $versions ) {
 			foreach ( self::facade_delivery_orders() as $order_label => [ $order ] ) {
@@ -482,7 +482,7 @@ final class PluginLifecycleTest extends TestCase {
 	private function define_compatible_apis(): void {
 		if ( ! defined( 'RAN_BOOSTER_PORTABILITY_API_VERSION' ) ) {
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Supply the exact WordPress or Core capability constant consumed by the host-contract fixture.
-			define( 'RAN_BOOSTER_PORTABILITY_API_VERSION', 5 );
+			define( 'RAN_BOOSTER_PORTABILITY_API_VERSION', 6 );
 		}
 		if ( ! defined( 'RAN_BOOSTER_ADMIN_INTERACTION_API_VERSION' ) ) {
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Supply the exact WordPress or Core capability constant consumed by the host-contract fixture.
@@ -527,6 +527,12 @@ final class LifecyclePortabilityFacade extends PortabilityFacade {
 	): PortabilityApplyResult {
 		unset( $candidate, $expected_fingerprint, $nonce );
 		throw new RuntimeException( 'Lifecycle characterization does not execute migration.' );
+	}
+
+	public function is_package_managed( string $type, string $identifier ): ?bool {
+		unset( $type, $identifier );
+
+		return false;
 	}
 }
 

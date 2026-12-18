@@ -10,7 +10,7 @@ use RAN\AddOn\Portability\PortabilityFacade;
 use RAN\AddOn\Portability\PortabilityReviewResult;
 use RuntimeException;
 
-/** Request-local adapter from one exact source row to Portability API 5. */
+/** Request-local read-only adapter from one exact source row to Portability API 6. */
 final readonly class MigrationService {
 
 	public function __construct(
@@ -60,17 +60,13 @@ final readonly class MigrationService {
 		return $this->portability->apply( $candidate, $expected_review_fingerprint, $nonce );
 	}
 
-	public function cleanup(
-		int $source_id,
-		string $expected_source_fingerprint,
-		PortabilityApplyResult $result
-	): bool {
-		if ( ! $result->target_verified ) {
-			return false;
-		}
-
-		return $this->source->delete_exact(
-			$this->unchanged_source( $source_id, $expected_source_fingerprint )
+	/**
+	 * Check locally whether Booster already manages one retained package without network calls.
+	 */
+	public function is_package_managed( WpPusherPackage $source ): ?bool {
+		return $this->portability->is_package_managed(
+			1 === $source->type ? 'plugin' : 'theme',
+			$source->package
 		);
 	}
 

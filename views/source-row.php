@@ -42,8 +42,8 @@ $ran_booster_wp_pusher_migrator_migration_complete = true === $row['migration_co
 						<?php wp_nonce_field( $row['form_action'] ); ?>
 						<?php if ( $row['private'] ) { ?>
 							<label>
-								<span><?php esc_html_e( 'Booster credential', 'ran-booster-wp-pusher-migrator' ); ?></span>
-								<input type="text" name="credential_id" maxlength="64" pattern="[A-Za-z0-9_-]{3,64}" autocomplete="off" required>
+								<span><?php esc_html_e( 'Booster credential ID', 'ran-booster-wp-pusher-migrator' ); ?></span>
+								<input type="text" name="credential_id" maxlength="64" pattern="[A-Za-z0-9_-]{3,64}" placeholder="cred_..." autocomplete="off" required>
 							</label>
 						<?php } ?>
 						<button class="button" type="submit"><?php esc_html_e( 'Check', 'ran-booster-wp-pusher-migrator' ); ?></button>

@@ -337,7 +337,7 @@ final class WpPusherSourceTest extends TestCase {
 	}
 
 	#[DataProvider( 'stored_subdirectory_cleanup_provider' )]
-	public function test_delete_exact_matches_raw_stored_subdirectory_and_rejects_mutated_row(
+	public function test_preserves_raw_stored_subdirectory_and_exposes_no_delete_write_method(
 		string $stored_subdirectory,
 		string $normalized_subdirectory
 	): void {
@@ -350,58 +350,9 @@ final class WpPusherSourceTest extends TestCase {
 		self::assertSame( $stored_subdirectory, $package->raw_subdirectory );
 		self::assertSame( $stored_subdirectory, $package->to_array()['subdirectory'] );
 		self::assertSame( $package->fingerprint(), WpPusherPackage::from_row( $package->to_array() )->fingerprint() );
-
-		// Mutate the stored row before cleanup: exact match must not delete it.
-		$database->rows[0]['subdirectory'] = $stored_subdirectory . 'mutated';
-		self::assertFalse( $source->delete_exact( $package ) );
+		self::assertFalse( ( new \ReflectionClass( WpPusherSource::class ) )->hasMethod( 'delete_exact' ) );
 		self::assertCount( 1, $database->rows );
-		self::assertSame( $stored_subdirectory, $database->last_prepared_values[9] ?? null );
-
-		// Restore exact stored value: exact match deletes the row.
-		$database->rows[0]['subdirectory'] = $stored_subdirectory;
-		self::assertTrue( $source->delete_exact( $package ) );
-		self::assertSame( array(), $database->rows );
-
-		$sql = implode( ' ', $database->queries );
-		self::assertStringContainsString( 'CAST( `package` AS BINARY ) = CAST( %s AS BINARY )', $sql );
-		self::assertStringContainsString( 'CAST( `repository` AS BINARY ) = CAST( %s AS BINARY )', $sql );
-		self::assertStringContainsString( 'CAST( `branch` AS BINARY ) = CAST( %s AS BINARY )', $sql );
-		self::assertStringContainsString( 'CAST( `host` AS BINARY ) = CAST( %s AS BINARY )', $sql );
-		self::assertStringContainsString( 'CAST( `subdirectory` AS BINARY ) = CAST( %s AS BINARY )', $sql );
-	}
-
-	/** @return iterable<string, array{string, string}> */
-	public static function byte_exact_delete_mismatch_provider(): iterable {
-		yield 'subdirectory case change' => array( 'subdirectory', 'plugins/Foo/' );
-		yield 'subdirectory trailing space' => array( 'subdirectory', 'plugins/foo/ ' );
-		yield 'package case change' => array( 'package', 'Fixture/fixture.php' );
-		yield 'repository case change' => array( 'repository', 'RocketsAreNostalgic/Booster-Fixture-Plugin' );
-		yield 'branch case change' => array( 'branch', 'Main' );
-		yield 'host case change' => array( 'host', 'GH' );
-	}
-
-	#[DataProvider( 'byte_exact_delete_mismatch_provider' )]
-	public function test_delete_exact_uses_binary_casts_and_rejects_case_or_space_mutations(
-		string $column,
-		string $mutated_value
-	): void {
-		$database                          = new FakeDatabase();
-		$database->rows[0]['subdirectory'] = 'plugins/foo/';
-		$source                            = $this->source( $database );
-		$package                           = $source->packages()[0];
-
-		$database->rows[0][ $column ] = $mutated_value;
-
-		self::assertFalse( $source->delete_exact( $package ) );
-		self::assertCount( 1, $database->rows );
-		self::assertSame( $mutated_value, $database->rows[0][ $column ] );
-
-		$sql = implode( ' ', $database->queries );
-		self::assertStringContainsString( 'CAST( `package` AS BINARY ) = CAST( %s AS BINARY )', $sql );
-		self::assertStringContainsString( 'CAST( `repository` AS BINARY ) = CAST( %s AS BINARY )', $sql );
-		self::assertStringContainsString( 'CAST( `branch` AS BINARY ) = CAST( %s AS BINARY )', $sql );
-		self::assertStringContainsString( 'CAST( `host` AS BINARY ) = CAST( %s AS BINARY )', $sql );
-		self::assertStringContainsString( 'CAST( `subdirectory` AS BINARY ) = CAST( %s AS BINARY )', $sql );
+		self::assertStringNotContainsString( 'DELETE ', implode( ' ', $database->queries ) );
 	}
 
 	public function test_database_query_errors_report_closed_code_without_sql_text(): void {
@@ -443,34 +394,7 @@ final class WpPusherSourceTest extends TestCase {
 		}
 	}
 
-	public function test_deletes_only_exact_unchanged_row_and_preserves_null_distinction(): void {
-		$database = new FakeDatabase();
-		$source   = $this->source( $database );
-		$package  = $source->packages()[0];
-
-		self::assertTrue( $source->delete_exact( $package ) );
-		self::assertStringContainsString( '`subdirectory` IS NULL', implode( ' ', $database->queries ) );
-		self::assertSame( array(), $source->packages() );
-	}
-
-	public function test_changed_or_unmatched_delete_leaves_source_row(): void {
-		$database                    = new FakeDatabase();
-		$source                      = $this->source( $database );
-		$package                     = $source->packages()[0];
-		$database->rows[0]['branch'] = 'changed';
-		$database->affected_rows     = 0;
-
-		self::assertFalse( $source->delete_exact( $package ) );
-		self::assertCount( 1, $database->rows );
-
-		$database                = new FakeDatabase();
-		$database->affected_rows = 0;
-		$source                  = $this->source( $database );
-		self::assertFalse( $source->delete_exact( $source->packages()[0] ) );
-		self::assertCount( 1, $database->rows );
-	}
-
-	public function test_magic_database_keeps_property_reads_and_method_order(): void {
+	public function test_magic_database_keeps_property_reads_strictly_read_only(): void {
 		$inner  = new FakeDatabase();
 		$proxy  = new class( $inner ) {
 			/** @var list<string> */
@@ -492,60 +416,8 @@ final class WpPusherSourceTest extends TestCase {
 		$source = $this->source( $proxy );
 		self::assertCount( 1, $source->packages() );
 		self::assertFalse( $source->option_presence()['gh_token'] );
-		$package      = WpPusherPackage::from_row( $inner->rows[0] );
-		$proxy->calls = array();
-		self::assertTrue( $source->delete_exact( $package ) );
-		self::assertSame( array( 'prepare', 'query' ), $proxy->calls );
-		self::assertStringContainsString( 'CAST( `branch` AS BINARY ) = CAST( %s AS BINARY )', implode( ' ', $inner->queries ) );
-		self::assertSame( array(), $inner->rows );
-	}
-
-	public function test_unavailable_query_does_not_prepare_cleanup(): void {
-		foreach ( array(
-			new class() {
-				public string $prefix = 'wp_';
-				public int $prepared  = 0;
-
-				public function prepare( string $query ): string {
-					++$this->prepared;
-					return $query;
-				}
-			},
-			new class() {
-				public string $prefix = 'wp_';
-				public int $prepared  = 0;
-
-				public function prepare( string $query ): string {
-					++$this->prepared;
-					return $query;
-				}
-
-				public function call_private_query(): int {
-					return $this->query( 'private query proof' );
-				}
-
-				private function query( string $query ): int {
-					unset( $query );
-					throw new RuntimeException( 'A private query method cannot be called.' );
-				}
-			},
-		) as $database ) {
-			$package = WpPusherPackage::from_row( ( new FakeDatabase() )->rows[0] );
-			try {
-				$this->source( $database )->delete_exact( $package );
-				self::fail( 'Unavailable cleanup method was accepted.' );
-			} catch ( RuntimeException $failure ) {
-				self::assertSame( 'The WP Pusher cleanup database is unavailable.', $failure->getMessage() );
-			}
-			self::assertSame( 0, $database->prepared );
-			if ( method_exists( $database, 'call_private_query' ) ) {
-				try {
-					$database->call_private_query();
-				} catch ( RuntimeException $failure ) {
-					self::assertSame( 'A private query method cannot be called.', $failure->getMessage() );
-				}
-			}
-		}
+		self::assertNotContains( 'query', $proxy->calls );
+		self::assertCount( 1, $inner->rows );
 	}
 
 	public function test_magic_dispatch_alone_cannot_supply_a_missing_options_property(): void {
