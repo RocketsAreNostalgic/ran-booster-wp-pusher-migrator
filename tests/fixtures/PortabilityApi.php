@@ -48,7 +48,7 @@ final readonly class PortabilityApplyResult {
 // phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound -- Colocated test double belongs to this fixture load unit; unrelated declarations remain checked.
 abstract class PortabilityFacade {
 
-	public const API_VERSION = 5;
+	public const API_VERSION = 6;
 
 	public function nonce_action(
 		string $operation,
@@ -67,4 +67,7 @@ abstract class PortabilityFacade {
 		string $expected_fingerprint,
 		string $nonce
 	): PortabilityApplyResult;
+
+	/** @param 'plugin'|'theme' $type */
+	abstract public function is_package_managed( string $type, string $identifier ): ?bool;
 }

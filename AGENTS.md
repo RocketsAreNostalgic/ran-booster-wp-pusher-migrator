@@ -1,14 +1,15 @@
-# RAN Booster WP Pusher Migrator
+# RAN Booster Migrator for WP Pusher
 
 This is a removable, one-source migration bridge, not a second package manager.
-Keep the retained WP Pusher schema and record reader strict and read-only until Core has freshly
-verified a Disabled adopted target. Never import legacy credentials, enable
-deployment, contact providers, delete plugin files, or run WP Pusher uninstall.
+Keep the retained WP Pusher schema and record reader strictly read-only — never
+write to or delete rows from WP Pusher's database tables. Never import legacy
+credentials, enable deployment, contact providers, delete plugin files, or run
+WP Pusher uninstall.
 
-This source candidate uses Core Portability API 5 and Admin Interaction
+This source candidate uses Core Portability API 6 and Admin Interaction
 API 3 request-local boundaries. The automated released-host tuple is Core
-`v1.0.0-beta.53` (Portability API 5); it certifies the current declaration
-surface, while exact-candidate installed/manual acceptance remains required.
+`v1.0.0-beta.53` (Portability API 5, held pending the API 6 Core beta release);
+exact-candidate installed/manual acceptance remains required.
 Core publishes no logging capability to this add-on.
 Do not duplicate Core identity, repository resolution, adoption, or
 package mutation logic.

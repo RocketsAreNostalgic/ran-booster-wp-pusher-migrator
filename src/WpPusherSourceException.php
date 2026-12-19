@@ -7,7 +7,7 @@ namespace RAN\BoosterWpPusherMigrator;
 use RuntimeException;
 use Throwable;
 
-/** Closed failure classification for retained WP Pusher source reads and cleanup. */
+/** Closed failure classification for read-only retained WP Pusher source inspection. */
 final class WpPusherSourceException extends RuntimeException {
 
 	public const REASON_MULTISITE                    = 'multisite';
@@ -22,7 +22,6 @@ final class WpPusherSourceException extends RuntimeException {
 	public const REASON_DB_SCHEMA_READER_UNAVAILABLE = 'db_schema_reader_unavailable';
 	public const REASON_DB_READER_UNAVAILABLE        = 'db_reader_unavailable';
 	public const REASON_DB_OPTION_READER_UNAVAILABLE = 'db_option_reader_unavailable';
-	public const REASON_DB_CLEANUP_UNAVAILABLE       = 'db_cleanup_unavailable';
 	public const REASON_DB_QUERY_FAILED              = 'db_query_failed';
 
 	private function __construct(
@@ -128,14 +127,6 @@ final class WpPusherSourceException extends RuntimeException {
 			self::REASON_DB_OPTION_READER_UNAVAILABLE,
 			true,
 			$message
-		);
-	}
-
-	public static function db_cleanup_unavailable(): self {
-		return new self(
-			self::REASON_DB_CLEANUP_UNAVAILABLE,
-			true,
-			'The WP Pusher cleanup database is unavailable.'
 		);
 	}
 

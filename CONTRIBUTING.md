@@ -81,8 +81,8 @@ a disposable site with the exact ZIP. See [Releasing](RELEASE.md).
 
 People run this plugin once, on a live site, then delete it. These rules keep that safe:
 
-- **Only read WP Pusher's data.** The one thing we may delete is a package's WP Pusher
-  row, and only after checking again that Booster has taken that package over.
+- **Strictly read-only against WP Pusher's data.** Never write to or delete rows from WP
+  Pusher's database tables; track adopted packages via Booster's own managed inventory.
 - **Adopt packages as Disabled.** Nothing should deploy until the person turns it on.
 - **Never import passwords, tokens, or secrets,** and never contact a Git host.
 - **Stop if anything is unfamiliar.** That means a WP Pusher table we don't recognize,

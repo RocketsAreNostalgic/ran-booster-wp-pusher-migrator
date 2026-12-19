@@ -71,10 +71,12 @@ final readonly class MigrationRequestController {
 			$inventory           = '' === $error ? $this->migration->inventory() : WpPusherInventory::empty_inventory();
 			$option_presence     = '' === $error && ! $inventory->is_empty() ? $this->source->option_presence() : array();
 			$apply               = $outcome['apply'] ?? null;
+			$managed_packages    = '' === $error ? $this->managed_packages_map( $inventory ) : array();
+			$adoptable_packages  = '' === $error ? $this->adoptable_packages_map( $inventory ) : array();
+			$migration_complete  = '' === $error && $this->is_inventory_migration_complete( $inventory, $managed_packages );
 			$apply_completed_all = null !== $apply
-				&& $apply['result']->target_verified
-				&& ! $apply['cleanup_pending']
-				&& WpPusherInventory::STATUS_EMPTY === $inventory->status;
+				&& $apply->target_verified
+				&& $migration_complete;
 			$info                = '' === $error && $inventory->is_empty() && ! $apply_completed_all
 				? $this->presenter->empty_inventory_message( $inventory )
 				: '';
@@ -84,7 +86,10 @@ final readonly class MigrationRequestController {
 				$apply,
 				$option_presence,
 				$error,
-				$info
+				$info,
+				$managed_packages,
+				$adoptable_packages,
+				$migration_complete
 			);
 		} catch ( Throwable $failure ) {
 			$this->presenter->render_panel(
@@ -102,7 +107,8 @@ final readonly class MigrationRequestController {
 			return;
 		}
 		try {
-			if ( ! $this->source->supported_package_rows_present() ) {
+			$inventory = $this->migration->inventory();
+			if ( $inventory->is_empty() || $this->is_inventory_migration_complete( $inventory ) ) {
 				return;
 			}
 		} catch ( Throwable ) {
@@ -178,14 +184,19 @@ final readonly class MigrationRequestController {
 		$row = null;
 		if ( 'success' === $outcome['kind'] ) {
 			if ( 'review' === $operation ) {
-				$row = $this->presenter->row( $source, $outcome['review'] );
+				$row = $this->presenter->row(
+					$source,
+					$outcome['review'],
+					true === $this->migration->is_package_managed( $source ),
+					$this->can_adopt_package( $source )
+				);
 			} else {
 				if ( null === $outcome['apply'] ) {
 					throw new LogicException( 'A successful migration apply requires its result.' );
 				}
 				$row = $this->presenter->imported_row(
 					$source,
-					$outcome['apply']['result'],
+					$outcome['apply'],
 					$outcome['migration_complete']
 				);
 			}
@@ -201,7 +212,7 @@ final readonly class MigrationRequestController {
 
 	/**
 	 * @param array<string, mixed> $request Authorized request values.
-	 * @return array{kind:'success'|'validation_failure'|'unexpected_failure',message:string,failure:?Throwable,source:WpPusherPackage|null,review:PortabilityReviewResult|null,apply:array{result:PortabilityApplyResult,cleanup_pending:bool,cleanup_error:?string}|null,migration_complete:bool}
+	 * @return array{kind:'success'|'validation_failure'|'unexpected_failure',message:string,failure:?Throwable,source:WpPusherPackage|null,review:PortabilityReviewResult|null,apply:?PortabilityApplyResult,migration_complete:bool}
 	 */
 	private function operation_outcome( string $operation, array $request ): array {
 		$outcome = array(
@@ -222,36 +233,25 @@ final readonly class MigrationRequestController {
 			if ( 'review' === $operation ) {
 				$nonce              = wp_create_nonce( $this->migration->nonce_action( 'review', $source, $credential_id ) );
 				$outcome['review']  = $this->migration->review( $source->id, $source_fingerprint, $credential_id, $nonce );
-				$outcome['message'] = $outcome['review']->message;
+				$outcome['message'] = 'adopt' === $outcome['review']->action && ! $this->can_adopt_package( $source )
+					? $this->presenter->missing_adopt_capabilities_message( $source )
+					: $outcome['review']->message;
 				return $outcome;
 			}
 
-			$review_fingerprint = $this->request_value( $request, 'review_fingerprint' );
-			$nonce              = wp_create_nonce( $this->migration->nonce_action( 'apply', $source, $credential_id, $review_fingerprint ) );
-			$result             = $this->migration->apply( $source->id, $source_fingerprint, $credential_id, $review_fingerprint, $nonce );
-			$removed            = false;
-			$cleanup_error      = null;
-			$cleanup_failure    = null;
-			if ( $result->target_verified ) {
-				try {
-					$removed = $this->migration->cleanup( $source->id, $source_fingerprint, $result );
-				} catch ( Throwable $failure ) {
-					$removed         = false;
-					$cleanup_failure = $failure;
-					$cleanup_error   = $this->presenter->failure_message( $failure );
-				}
+			if ( ! $this->can_adopt_package( $source ) ) {
+				$outcome['kind']    = 'validation_failure';
+				$outcome['message'] = $this->presenter->missing_adopt_capabilities_message( $source );
+				return $outcome;
 			}
-			$cleanup_pending               = $result->target_verified && ! $removed;
-			$outcome['apply']              = array(
-				'result'          => $result,
-				'cleanup_pending' => $cleanup_pending,
-				'cleanup_error'   => $cleanup_error,
-			);
-			$outcome['migration_complete'] = ! $cleanup_pending && $result->target_verified && $this->migration_complete();
-			$outcome['message']            = $cleanup_pending
-				? $this->cleanup_pending_message( $cleanup_error, $cleanup_failure )
-				: $result->message;
-			$outcome['kind']               = $result->target_verified && ! $cleanup_pending ? 'success' : 'validation_failure';
+
+			$review_fingerprint            = $this->request_value( $request, 'review_fingerprint' );
+			$nonce                         = wp_create_nonce( $this->migration->nonce_action( 'apply', $source, $credential_id, $review_fingerprint ) );
+			$result                        = $this->migration->apply( $source->id, $source_fingerprint, $credential_id, $review_fingerprint, $nonce );
+			$outcome['apply']              = $result;
+			$outcome['migration_complete'] = $result->target_verified && $this->migration_complete();
+			$outcome['message']            = $result->message;
+			$outcome['kind']               = $result->target_verified ? 'success' : 'validation_failure';
 		} catch ( Throwable $failure ) {
 			$failure_message    = $this->presenter->failure_message( $failure );
 			$outcome['failure'] = $failure;
@@ -303,47 +303,6 @@ final readonly class MigrationRequestController {
 		return 'Booster could not safely process this WP Pusher package. Reload Transporter and try again.';
 	}
 
-	private function cleanup_pending_message( ?string $cleanup_error, ?Throwable $cleanup_failure ): string {
-		$cleanup_default = 'Booster verified the adopted package, but its exact WP Pusher source record could not be removed. Keep WP Pusher inactive and try again.';
-		$cleanup_message = trim( __( 'Booster verified the adopted package, but its exact WP Pusher source record could not be removed. Keep WP Pusher inactive and try again.', 'ran-booster-wp-pusher-migrator' ) );
-		if ( '' === $cleanup_message ) {
-			$cleanup_message = $cleanup_default;
-		}
-		$combined      = null !== $cleanup_error && '' !== trim( $cleanup_error )
-			? $cleanup_message . ' ' . trim( $cleanup_error )
-			: $cleanup_message;
-		$database_code = $cleanup_failure instanceof WpPusherSourceException && $cleanup_failure->is_database_error
-			? $cleanup_failure->reason
-			: null;
-		if ( null !== $database_code ) {
-			$code_suffix = '(code: ' . $database_code . ')';
-			if ( $this->is_bounded_interaction_message( $combined ) && str_contains( $combined, $code_suffix ) ) {
-				return $combined;
-			}
-
-			$compact_prose = rtrim( trim( __( 'Booster verified the adopted package, but its WP Pusher record remains', 'ran-booster-wp-pusher-migrator' ) ), ". \t\n\r\0\x0B" );
-			$compact       = '' === $compact_prose
-				? ''
-				: $compact_prose . ' ' . $code_suffix . '.';
-			if ( $this->is_bounded_interaction_message( $compact ) ) {
-				return $compact;
-			}
-
-			return 'Booster verified the adopted package, but its WP Pusher record remains ' . $code_suffix . '.';
-		}
-
-		if ( $this->is_bounded_interaction_message( $combined ) ) {
-			return $combined;
-		}
-
-		$compact = __( 'Booster verified the adopted package, but its WP Pusher record remains.', 'ran-booster-wp-pusher-migrator' );
-		if ( $this->is_bounded_interaction_message( $compact ) ) {
-			return $compact;
-		}
-
-		return 'Booster verified the adopted package, but its WP Pusher record remains.';
-	}
-
 	private function is_bounded_interaction_message( string $message ): bool {
 		return '' !== trim( $message )
 			&& strlen( $message ) <= self::MAX_INTERACTION_MESSAGE_BYTES
@@ -363,10 +322,65 @@ final readonly class MigrationRequestController {
 
 	private function migration_complete(): bool {
 		try {
-			return WpPusherInventory::STATUS_EMPTY === $this->migration->inventory()->status;
+			$inventory = $this->migration->inventory();
+			return $this->is_inventory_migration_complete( $inventory );
 		} catch ( Throwable ) {
 			return false;
 		}
+	}
+
+	/**
+	 * @param array<int, bool>|null $managed_packages
+	 */
+	private function is_inventory_migration_complete( WpPusherInventory $inventory, ?array $managed_packages = null ): bool {
+		if ( WpPusherInventory::STATUS_NOT_INSTALLED === $inventory->status ) {
+			return false;
+		}
+		if ( WpPusherInventory::STATUS_EMPTY === $inventory->status ) {
+			return true;
+		}
+
+		$managed = $managed_packages ?? $this->managed_packages_map( $inventory );
+		foreach ( $inventory->entries as $entry ) {
+			if ( $entry instanceof WpPusherRejectedPackage ) {
+				return false;
+			}
+			if ( true !== ( $managed[ $entry->id ] ?? false ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/** @return array<int, bool> */
+	private function managed_packages_map( WpPusherInventory $inventory ): array {
+		$managed = array();
+		foreach ( $inventory->entries as $entry ) {
+			if ( $entry instanceof WpPusherPackage ) {
+				$managed[ $entry->id ] = true === $this->migration->is_package_managed( $entry );
+			}
+		}
+
+		return $managed;
+	}
+
+	/** @return array<int, bool> */
+	private function adoptable_packages_map( WpPusherInventory $inventory ): array {
+		$adoptable = array();
+		foreach ( $inventory->entries as $entry ) {
+			if ( $entry instanceof WpPusherPackage ) {
+				$adoptable[ $entry->id ] = $this->can_adopt_package( $entry );
+			}
+		}
+
+		return $adoptable;
+	}
+
+	private function can_adopt_package( WpPusherPackage $source ): bool {
+		return 1 === $source->type
+			? current_user_can( 'install_plugins' ) && current_user_can( 'update_plugins' )
+			: current_user_can( 'install_themes' ) && current_user_can( 'update_themes' );
 	}
 
 	/** @param array<string, mixed> $request */
