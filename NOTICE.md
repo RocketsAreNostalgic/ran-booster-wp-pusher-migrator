@@ -1,8 +1,9 @@
-# RAN Booster WP Pusher Migrator notices
+# RAN Booster Migrator for WP Pusher notices
 
-WP Pusher is a name/mark of its respective owner. RAN Booster WP Pusher Migrator
-is an independent migration utility and is not affiliated with or endorsed by
-WP Pusher.
+WP Pusher's name belongs to its owner. This migrator is independent, and isn't
+affiliated with or endorsed by WP Pusher.
 
-Copyright (C) Rockets Are Nostalgic. Distributed under the GNU General Public
-License version 2 or later (`license.txt`).
+Rockets Are Nostalgic™ and RAN Booster™ are trademarks of Rockets Are
+Nostalgic. The GPL lets you use, change and share this code. It doesn't let you
+use those names or our logos as the brand of your own version, or suggest that we
+made or endorse it.

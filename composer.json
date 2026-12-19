@@ -1,5 +1,5 @@
 {
-  "name": "rockets-are-nostalgic/ran-booster-wp-pusher-migrator",
+  "name": "rocketsarenostalgic/booster-wp-pusher-migrator",
   "description": "One-time retained WP Pusher data migration bridge for RAN Booster.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
@@ -22,7 +22,7 @@
     "ran-booster-extension": {
       "schema": 1,
       "id": "ran-booster-wp-pusher-migrator",
-      "name": "RAN Booster WP Pusher Migrator",
+      "name": "RAN Booster Migrator for WP Pusher",
       "plugin-basename": "ran-booster-wp-pusher-migrator/ran-booster-wp-pusher-migrator.php",
       "repository": "https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator",
       "update-uri": "https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator",

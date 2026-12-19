@@ -10,7 +10,7 @@ prerelease line was rebooted. Release Please remains the sole versioning engine.
 
 ## Product release contract
 
-RAN Booster WP Pusher Migrator is a Profile B consumer because the installable
+RAN Booster Migrator for WP Pusher is a Profile B consumer because the installable
 ZIP is an authoritative built artifact rather than GitHub's generated source
 archive.
 

@@ -69,7 +69,7 @@ final class Plugin {
 		if ( ! defined( 'RAN_BOOSTER_PORTABILITY_API_VERSION' ) ) {
 			return sprintf(
 				/* translators: %s: link to the Plugins screen filtered to RAN Booster. */
-				__( "RAN Booster WP Pusher Migrator could not load because RAN Booster isn't running. Open %s to check RAN Booster.", 'ran-booster-wp-pusher-migrator' ),
+				__( "RAN Booster Migrator for WP Pusher could not load because RAN Booster isn't running. Open %s to check RAN Booster.", 'ran-booster-wp-pusher-migrator' ),
 				$booster_plugins_link
 			);
 		}
@@ -104,12 +104,12 @@ final class Plugin {
 
 			if ( array() === $older_gates ) {
 				return sprintf(
-					/* translators: 1: mismatched API gate details, 2: link to RAN Booster Extensions, 3: link to Plugins filtered to RAN Booster WP Pusher Migrator. */
-					__( 'RAN Booster WP Pusher Migrator needs an update to work with this RAN Booster release (%1$s). Check %2$s or %3$s to update RAN Booster WP Pusher Migrator.', 'ran-booster-wp-pusher-migrator' ),
+					/* translators: 1: mismatched API gate details, 2: link to RAN Booster Extensions, 3: link to Plugins filtered to RAN Booster Migrator for WP Pusher. */
+					__( 'RAN Booster Migrator for WP Pusher needs an update to work with this RAN Booster release (%1$s). Check %2$s or %3$s to update RAN Booster Migrator for WP Pusher.', 'ran-booster-wp-pusher-migrator' ),
 					esc_html( implode( ', ', $newer_gates ) ),
 					$extensions_link,
 					$this->notice_link(
-						admin_url( 'plugins.php?s=' . rawurlencode( 'RAN Booster WP Pusher Migrator' ) ),
+						admin_url( 'plugins.php?s=' . rawurlencode( 'RAN Booster Migrator for WP Pusher' ) ),
 						__( 'Plugins', 'ran-booster-wp-pusher-migrator' )
 					)
 				);
@@ -117,7 +117,7 @@ final class Plugin {
 
 			return sprintf(
 				/* translators: 1: mismatched API gate details, 2: link to RAN Booster Extensions, 3: link to the Plugins screen filtered to RAN Booster. */
-				__( 'RAN Booster WP Pusher Migrator needs a compatible RAN Booster release before migration features can load (%1$s). Check %2$s or %3$s.', 'ran-booster-wp-pusher-migrator' ),
+				__( 'RAN Booster Migrator for WP Pusher needs a compatible RAN Booster release before migration features can load (%1$s). Check %2$s or %3$s.', 'ran-booster-wp-pusher-migrator' ),
 				esc_html( implode( ', ', array_merge( $newer_gates, $older_gates ) ) ),
 				$extensions_link,
 				$booster_plugins_link
@@ -127,7 +127,7 @@ final class Plugin {
 		if ( array() !== $older_gates ) {
 			return sprintf(
 				/* translators: 1: mismatched API gate details, 2: link to the Plugins screen filtered to RAN Booster. */
-				__( 'RAN Booster needs an update to work with RAN Booster WP Pusher Migrator (%1$s). Open %2$s to update RAN Booster.', 'ran-booster-wp-pusher-migrator' ),
+				__( 'RAN Booster needs an update to work with RAN Booster Migrator for WP Pusher (%1$s). Open %2$s to update RAN Booster.', 'ran-booster-wp-pusher-migrator' ),
 				esc_html( implode( ', ', $older_gates ) ),
 				$booster_plugins_link
 			);
@@ -135,7 +135,7 @@ final class Plugin {
 
 		return sprintf(
 			/* translators: %s: link to the Plugins screen filtered to RAN Booster. */
-			__( 'RAN Booster WP Pusher Migrator needs a compatible RAN Booster release before migration features can load. Open %s to check RAN Booster.', 'ran-booster-wp-pusher-migrator' ),
+			__( 'RAN Booster Migrator for WP Pusher needs a compatible RAN Booster release before migration features can load. Open %s to check RAN Booster.', 'ran-booster-wp-pusher-migrator' ),
 			$booster_plugins_link
 		);
 	}

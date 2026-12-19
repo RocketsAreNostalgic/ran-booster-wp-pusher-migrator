@@ -1,6 +1,6 @@
-# RAN Booster WP Pusher Migrator
+# RAN Booster Migrator for WP Pusher
 
-RAN Booster WP Pusher Migrator is a free, temporary bridge for moving supported
+RAN Booster Migrator for WP Pusher is a free, temporary bridge for moving supported
 plugin and theme records from an inactive WP Pusher installation into
 RAN Booster.
 
@@ -32,7 +32,7 @@ provider webhooks.
 - A single-site WordPress installation.
 - WP Pusher installed but inactive, with supported retained schema and records.
 - A compatible RAN Booster release exposing Portability API 6 and Admin Interaction API 3.
-- For Bitbucket Cloud packages, the compatible RAN Booster Bitbucket Cloud
+- For Bitbucket Cloud packages, the compatible RAN Booster for Bitbucket Cloud
   add-on installed and active.
 - An existing replacement Booster credential profile for each private
   repository, including private Bitbucket repositories. Enter the saved
@@ -125,9 +125,9 @@ construction, verification, and publication process.
 
 ## Trademark notice
 
-WP Pusher is a name/mark of its respective owner. RAN Booster WP Pusher Migrator
-is an independent migration utility and is not affiliated with or endorsed by
-WP Pusher. See [NOTICE.md](NOTICE.md).
+WP Pusher's name belongs to its owner. RAN Booster Migrator for WP Pusher is
+independent and isn't affiliated with or endorsed by WP Pusher. See
+[NOTICE.md](NOTICE.md).
 
 ## Development
 
@@ -173,7 +173,9 @@ immutable releases.
 
 ## License
 
-GPL-2.0-or-later. See [license.txt](license.txt).
+Licensed under [GPL-2.0-or-later](license.txt). That doesn't cover the Rockets
+Are Nostalgic™ and RAN Booster™ names and logos, which are our trademarks. See
+[Notices](NOTICE.md).
 
 ## WordPress frontend baseline
 

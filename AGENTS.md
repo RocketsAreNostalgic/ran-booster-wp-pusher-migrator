@@ -1,4 +1,4 @@
-# RAN Booster WP Pusher Migrator
+# RAN Booster Migrator for WP Pusher
 
 This is a removable, one-source migration bridge, not a second package manager.
 Keep the retained WP Pusher schema and record reader strictly read-only — never

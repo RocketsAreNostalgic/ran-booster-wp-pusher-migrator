@@ -217,7 +217,7 @@ final class PluginLifecycleTest extends TestCase {
 	public static function compatibility_notice_cases(): iterable {
 		$booster_plugins_link  = '<a href="https://example.test/wp-admin/plugins.php?s=RAN%20Booster">Plugins</a>';
 		$extensions_link       = '<a href="https://example.test/wp-admin/admin.php?page=ran-booster-extensions">Extensions</a>';
-		$migrator_plugins_link = '<a href="https://example.test/wp-admin/plugins.php?s=RAN%20Booster%20WP%20Pusher%20Migrator">Plugins</a>';
+		$migrator_plugins_link = '<a href="https://example.test/wp-admin/plugins.php?s=RAN%20Booster%20Migrator%20for%20WP%20Pusher">Plugins</a>';
 
 		yield 'core inactive or missing' => array(
 			null,
@@ -229,7 +229,7 @@ final class PluginLifecycleTest extends TestCase {
 			array(
 				"isn't active",
 				'ran-booster-extensions',
-				'RAN%20Booster%20WP%20Pusher%20Migrator',
+				'RAN%20Booster%20Migrator%20for%20WP%20Pusher',
 			),
 		);
 
@@ -243,7 +243,7 @@ final class PluginLifecycleTest extends TestCase {
 			array(
 				"isn't active",
 				'ran-booster-extensions',
-				'RAN%20Booster%20WP%20Pusher%20Migrator',
+				'RAN%20Booster%20Migrator%20for%20WP%20Pusher',
 			),
 		);
 
@@ -251,7 +251,7 @@ final class PluginLifecycleTest extends TestCase {
 			7,
 			3,
 			array(
-				'RAN Booster WP Pusher Migrator needs an update',
+				'RAN Booster Migrator for WP Pusher needs an update',
 				'Portability API 7; requires 6',
 				$extensions_link,
 				$migrator_plugins_link,
@@ -266,7 +266,7 @@ final class PluginLifecycleTest extends TestCase {
 			6,
 			4,
 			array(
-				'RAN Booster WP Pusher Migrator needs an update',
+				'RAN Booster Migrator for WP Pusher needs an update',
 				'Admin Interaction API 4; requires 3',
 				$extensions_link,
 				$migrator_plugins_link,
@@ -281,7 +281,7 @@ final class PluginLifecycleTest extends TestCase {
 			7,
 			4,
 			array(
-				'RAN Booster WP Pusher Migrator needs an update',
+				'RAN Booster Migrator for WP Pusher needs an update',
 				'Portability API 7; requires 6, Admin Interaction API 4; requires 3',
 				$extensions_link,
 				$migrator_plugins_link,
@@ -300,9 +300,9 @@ final class PluginLifecycleTest extends TestCase {
 				$booster_plugins_link,
 			),
 			array(
-				'RAN Booster WP Pusher Migrator needs an update',
+				'RAN Booster Migrator for WP Pusher needs an update',
 				'ran-booster-extensions',
-				'RAN%20Booster%20WP%20Pusher%20Migrator',
+				'RAN%20Booster%20Migrator%20for%20WP%20Pusher',
 			),
 		);
 
@@ -315,9 +315,9 @@ final class PluginLifecycleTest extends TestCase {
 				$booster_plugins_link,
 			),
 			array(
-				'RAN Booster WP Pusher Migrator needs an update',
+				'RAN Booster Migrator for WP Pusher needs an update',
 				'ran-booster-extensions',
-				'RAN%20Booster%20WP%20Pusher%20Migrator',
+				'RAN%20Booster%20Migrator%20for%20WP%20Pusher',
 			),
 		);
 
@@ -330,9 +330,9 @@ final class PluginLifecycleTest extends TestCase {
 				$booster_plugins_link,
 			),
 			array(
-				'RAN Booster WP Pusher Migrator needs an update',
+				'RAN Booster Migrator for WP Pusher needs an update',
 				'ran-booster-extensions',
-				'RAN%20Booster%20WP%20Pusher%20Migrator',
+				'RAN%20Booster%20Migrator%20for%20WP%20Pusher',
 			),
 		);
 
@@ -346,7 +346,7 @@ final class PluginLifecycleTest extends TestCase {
 				$booster_plugins_link,
 			),
 			array(
-				'RAN%20Booster%20WP%20Pusher%20Migrator',
+				'RAN%20Booster%20Migrator%20for%20WP%20Pusher',
 			),
 		);
 	}
@@ -402,7 +402,7 @@ final class PluginLifecycleTest extends TestCase {
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Supply the exact WordPress or Core capability constant consumed by the host-contract fixture.
 		define( 'RAN_BOOSTER_ADMIN_INTERACTION_API_VERSION', 3 );
 
-		$message_template = 'RAN Booster WP Pusher Migrator needs an update to work with this RAN Booster release (%1$s). Check %2$s or %3$s to update RAN Booster WP Pusher Migrator.';
+		$message_template = 'RAN Booster Migrator for WP Pusher needs an update to work with this RAN Booster release (%1$s). Check %2$s or %3$s to update RAN Booster Migrator for WP Pusher.';
 
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_admin_url_base']                    = 'https://example.test/wp-admin/" onclick="alert(1)/';
 		$GLOBALS['ran_booster_wp_pusher_migrator_test_translations']['Extensions']        = 'Extensions <script>alert(1)</script>';
