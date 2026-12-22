@@ -14,9 +14,9 @@
 		"@rocketsarenostalgic/quality-config": "github:RocketsAreNostalgic/ran-quality-config#c7ca14dfadb6584ff3baa1884579f59b2b85c757",
 		"@wordpress/prettier-config": "^4.51.0",
 		"@wordpress/stylelint-config": "26.1.0",
-		"prettier": "^3.9.5",
-		"stylelint": "17.14.1",
-		"stylelint-scss": "7.2.0"
+		"prettier": "^3.10.3",
+		"stylelint": "17.16.0",
+		"stylelint-scss": "7.5.0"
 	},
 	"engines": {
 		"node": ">=24.21.0 <25",
