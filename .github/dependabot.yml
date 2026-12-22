@@ -39,8 +39,11 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
-      # scripts/check-analysis-coverage.php needs the exact PHPStan version. Update them together.
+      # scripts/check-analysis-coverage.php needs the exact PHPStan version, and updating
+      # phpstan-wordpress updates PHPStan too. Update them together.
       - dependency-name: 'phpstan/phpstan'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: 'szepeviktor/phpstan-wordpress'
         update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch']
     groups:
       composer:
