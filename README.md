@@ -111,8 +111,7 @@ own uninstaller.
 ## Help and security
 
 Read [SUPPORT.md](SUPPORT.md) before opening a public issue. Report security
-problems through the confidential route in [SECURITY.md](SECURITY.md), never in
-a public issue.
+problems as [SECURITY.md](SECURITY.md) describes, never in a public issue.
 
 Contributions use the repository workflow described in
 [CONTRIBUTING.md](CONTRIBUTING.md). [RELEASE.md](RELEASE.md) defines the release
