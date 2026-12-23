@@ -11,8 +11,6 @@
  * @var bool                $apply_visible
  * @var string              $apply_class
  * @var string              $apply_message
- * @var bool                $cleanup_pending
- * @var string              $cleanup_error
  * @var bool                $completion_visible
  * @var string              $plugins_url
  */
@@ -24,20 +22,13 @@ defined( 'ABSPATH' ) || exit;
 <section class="ran-booster-portability__flow ran-booster-wp-pusher-migrator" id="ran-booster-portability-wp-pusher" aria-labelledby="ran-booster-portability-wp-pusher-heading" hidden>
 	<header class="ran-booster-portability__flow-header">
 		<h3 id="ran-booster-portability-wp-pusher-heading" tabindex="-1"><?php esc_html_e( 'Migrate from WP Pusher', 'ran-booster-wp-pusher-migrator' ); ?></h3>
-		<p><?php esc_html_e( 'Move each package into Booster and check the result before continuing. Migrated packages start with automatic deployments turned off.', 'ran-booster-wp-pusher-migrator' ); ?></p>
+		<p><?php esc_html_e( 'Adopt each package into Booster and check the result before continuing. Migrated packages start with automatic deployments turned off, and your WP Pusher database records are left untouched so switching back remains safe.', 'ran-booster-wp-pusher-migrator' ); ?></p>
+		<p id="ran-booster-wp-pusher-credential-guidance"><?php esc_html_e( 'For private repositories, enter the saved Booster credential ID (cred_...) from Booster’s Credentials screen.', 'ran-booster-wp-pusher-migrator' ); ?></p>
 	</header>
 
 	<?php if ( $apply_visible ) { ?>
 		<div class="notice <?php echo esc_attr( $apply_class ); ?> inline">
-			<p>
-				<?php echo esc_html( $apply_message ); ?>
-				<?php if ( $cleanup_pending ) { ?>
-					<?php esc_html_e( 'The package is safely stored in Booster, but its old WP Pusher record remains. Keep WP Pusher inactive and try again.', 'ran-booster-wp-pusher-migrator' ); ?>
-					<?php if ( '' !== $cleanup_error ) { ?>
-						<?php echo esc_html( $cleanup_error ); ?>
-					<?php } ?>
-				<?php } ?>
-			</p>
+			<p><?php echo esc_html( $apply_message ); ?></p>
 		</div>
 	<?php } ?>
 

@@ -2,7 +2,7 @@
 	"name": "ran-booster-wp-pusher-migrator",
 	"version": "0.1.0-beta.14",
 	"private": true,
-	"description": "Development tooling for the RAN Booster WP Pusher Migrator.",
+	"description": "Development tooling for RAN Booster Migrator for WP Pusher.",
 	"license": "GPL-2.0-or-later",
 	"scripts": {
 		"lint:css": "stylelint 'assets/**/*.css'",

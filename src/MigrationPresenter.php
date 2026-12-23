@@ -33,28 +33,30 @@ final readonly class MigrationPresenter {
 	}
 
 	/**
-	 * @param list<WpPusherPackage|WpPusherRejectedPackage>                                         $entries
-	 * @param array{result:PortabilityApplyResult,cleanup_pending:bool,cleanup_error?:?string}|null $apply
-	 * @param array<string, bool>                                                                   $option_presence
+	 * @param list<WpPusherPackage|WpPusherRejectedPackage> $entries
+	 * @param array<string, bool>                           $option_presence
+	 * @param array<int, bool>                              $managed_packages
+	 * @param array<int, bool>                              $adoptable_packages
 	 */
 	public function render_panel(
 		array $entries,
 		?PortabilityReviewResult $review,
-		?array $apply,
+		?PortabilityApplyResult $apply,
 		array $option_presence,
 		string $error,
-		string $info = ''
+		string $info = '',
+		array $managed_packages = array(),
+		array $adoptable_packages = array(),
+		bool $migration_complete = false
 	): void {
-		$rows                = $this->rows( $entries, $review );
+		$rows                = $this->rows( $entries, $review, $managed_packages, $adoptable_packages );
 		$has_error           = '' !== $error;
 		$has_info            = ! $has_error && '' !== $info;
 		$legacy_data_present = ! $has_error && ! $has_info && in_array( true, $option_presence, true );
 		$apply_visible       = null !== $apply;
-		$apply_class         = $apply_visible && $apply['result']->target_verified ? 'notice-success' : 'notice-error';
-		$apply_message       = $apply['result']->message ?? '';
-		$cleanup_pending     = $apply['cleanup_pending'] ?? false;
-		$cleanup_error       = $apply['cleanup_error'] ?? '';
-		$completion_visible  = ! $has_error && ! $has_info && array() === $rows;
+		$apply_class         = $apply_visible && $apply->target_verified ? 'notice-success' : 'notice-error';
+		$apply_message       = $apply->message ?? '';
+		$completion_visible  = ! $has_error && ! $has_info && $migration_complete;
 		$admin_interaction   = $this->admin_interaction;
 		$plugins_url         = admin_url( 'plugins.php' );
 		require dirname( __DIR__ ) . '/views/source-card.php';
@@ -109,10 +111,6 @@ final readonly class MigrationPresenter {
 				WpPusherSourceException::REASON_DB_OPTION_READER_UNAVAILABLE => $this->translated_prose_or_fallback(
 					__( 'Could not read WP Pusher settings: the database option reader is unavailable', 'ran-booster-wp-pusher-migrator' ),
 					'Could not read WP Pusher settings: the database option reader is unavailable'
-				),
-				WpPusherSourceException::REASON_DB_CLEANUP_UNAVAILABLE => $this->translated_prose_or_fallback(
-					__( 'Could not clean up the WP Pusher record: the database writer is unavailable', 'ran-booster-wp-pusher-migrator' ),
-					'Could not clean up the WP Pusher record: the database writer is unavailable'
 				),
 				WpPusherSourceException::REASON_DB_QUERY_FAILED => $this->translated_prose_or_fallback(
 					__( 'Could not access WP Pusher data: a database query failed', 'ran-booster-wp-pusher-migrator' ),
@@ -175,16 +173,28 @@ final readonly class MigrationPresenter {
 
 	/**
 	 * @param list<WpPusherPackage|WpPusherRejectedPackage> $entries
+	 * @param array<int, bool>                              $managed_packages
+	 * @param array<int, bool>                              $adoptable_packages
 	 * @return list<array<string, mixed>>
 	 */
-	private function rows( array $entries, ?PortabilityReviewResult $review ): array {
+	private function rows(
+		array $entries,
+		?PortabilityReviewResult $review,
+		array $managed_packages = array(),
+		array $adoptable_packages = array()
+	): array {
 		$rows = array();
 		foreach ( $entries as $entry ) {
 			if ( $entry instanceof WpPusherRejectedPackage ) {
 				$rows[] = $this->rejected_row( $entry );
 				continue;
 			}
-			$rows[] = $this->row( $entry, null !== $review && $review->candidate->identifier === $entry->package ? $review : null );
+			$rows[] = $this->row(
+				$entry,
+				null !== $review && $review->candidate->identifier === $entry->package ? $review : null,
+				true === ( $managed_packages[ $entry->id ] ?? false ),
+				$adoptable_packages[ $entry->id ] ?? true
+			);
 		}
 		return $rows;
 	}
@@ -227,7 +237,12 @@ final readonly class MigrationPresenter {
 	}
 
 	/** @return array<string, mixed> */
-	public function row( WpPusherPackage $source, ?PortabilityReviewResult $review ): array {
+	public function row(
+		WpPusherPackage $source,
+		?PortabilityReviewResult $review,
+		bool $already_managed = false,
+		bool $can_adopt = true
+	): array {
 		$candidate = null;
 		$error     = '';
 		try {
@@ -235,31 +250,42 @@ final readonly class MigrationPresenter {
 		} catch ( Throwable $failure ) {
 			$error = $this->failure_message( $failure ) ?? __( 'This retained package is unsupported.', 'ran-booster-wp-pusher-migrator' );
 		}
-		$actionable = null !== $review && in_array( $review->action, array( 'adopt', 'managed' ), true );
-		$managed    = null !== $review && 'managed' === $review->action;
+		$managed    = $already_managed || ( null !== $review && 'managed' === $review->action );
+		$actionable = ! $managed && null !== $review && 'adopt' === $review->action;
 		$check      = $this->interaction_request( $source, 'check-package' );
 		$import     = $this->interaction_request( $source, 'import-package' );
 
 		$status_heading = '';
 		$status_message = '';
 		$status_strong  = true;
-		if ( '' !== $error ) {
+		$action         = 'none';
+		$manage_url     = '';
+		$manage_label   = '';
+		if ( $managed ) {
+			$status_heading = __( 'Already managed by Booster', 'ran-booster-wp-pusher-migrator' );
+			$status_message = __( 'WP Pusher record left untouched.', 'ran-booster-wp-pusher-migrator' );
+			$action         = 'manage';
+			$manage_url     = $this->manage_url( $source );
+			$manage_label   = __( 'Settings', 'ran-booster-wp-pusher-migrator' );
+		} elseif ( '' !== $error ) {
 			$status_heading = __( 'Cannot adopt', 'ran-booster-wp-pusher-migrator' );
 			$status_message = $error;
-		} elseif ( $managed ) {
-			$status_heading = __( 'Adoption incomplete', 'ran-booster-wp-pusher-migrator' );
-			$status_message = __( 'Booster manages this package; a WP Pusher record remains.', 'ran-booster-wp-pusher-migrator' );
+		} elseif ( $actionable && ! $can_adopt ) {
+			$status_heading = __( 'Cannot adopt', 'ran-booster-wp-pusher-migrator' );
+			$status_message = $this->missing_adopt_capabilities_message( $source );
 		} elseif ( $actionable ) {
 			$status_heading = __( 'Ready to adopt', 'ran-booster-wp-pusher-migrator' );
+			$action         = null === $candidate ? 'none' : 'apply';
 		} elseif ( null !== $review ) {
 			$status_heading = __( 'Cannot adopt', 'ran-booster-wp-pusher-migrator' );
 			$status_message = $review->message;
+			$action         = null === $candidate ? 'none' : 'check';
 		} else {
 			$status_heading = __( 'Ready to check', 'ran-booster-wp-pusher-migrator' );
 			$status_strong  = false;
+			$action         = null === $candidate ? 'none' : 'check';
 		}
 
-		$action = null === $candidate ? 'none' : ( $actionable ? 'apply' : 'check' );
 		return array(
 			'package'            => $source->package,
 			'repository'         => $source->repository,
@@ -277,9 +303,9 @@ final readonly class MigrationPresenter {
 			'status_message'     => $status_message,
 			'status_strong'      => $status_strong,
 			'action'             => $action,
-			'action_label'       => $managed ? __( 'Finish', 'ran-booster-wp-pusher-migrator' ) : __( 'Adopt', 'ran-booster-wp-pusher-migrator' ),
-			'manage_url'         => '',
-			'manage_label'       => '',
+			'action_label'       => __( 'Adopt', 'ran-booster-wp-pusher-migrator' ),
+			'manage_url'         => $manage_url,
+			'manage_label'       => $manage_label,
 			'form_request'       => 'check' === $action ? $check : ( 'apply' === $action ? $import : null ),
 			'target_element_id'  => $check->target_element_id(),
 			'error_region_id'    => $this->error_region_id( $source ),
@@ -288,16 +314,36 @@ final readonly class MigrationPresenter {
 
 	/** @return array<string, mixed> */
 	public function imported_row( WpPusherPackage $source, PortabilityApplyResult $result, bool $migration_complete ): array {
-		$row                       = $this->row( $source, null );
+		$row                       = $this->row( $source, null, true );
 		$row['migration_complete'] = $migration_complete;
-		$row['status_heading']     = 'adopted' === $result->status ? __( 'Adopted', 'ran-booster-wp-pusher-migrator' ) : __( 'Adoption verified', 'ran-booster-wp-pusher-migrator' );
-		$row['status_message']     = '';
+		$row['status_heading']     = 'adopted' === $result->status
+			? __( 'Adopted', 'ran-booster-wp-pusher-migrator' )
+			: __( 'Already managed by Booster', 'ran-booster-wp-pusher-migrator' );
+		$row['status_message']     = __( 'WP Pusher record left untouched.', 'ran-booster-wp-pusher-migrator' );
 		$row['status_strong']      = true;
 		$row['action']             = 'manage';
 		$row['form_request']       = null;
-		$row['manage_url']         = admin_url( 'admin.php?page=' . ( 1 === $source->type ? 'ran-booster-plugins' : 'ran-booster-themes' ) . '&package=' . rawurlencode( $source->package ) );
+		$row['manage_url']         = $this->manage_url( $source );
 		$row['manage_label']       = __( 'Settings', 'ran-booster-wp-pusher-migrator' );
 		return $row;
+	}
+
+	public function missing_adopt_capabilities_message( WpPusherPackage $source ): string {
+		if ( 1 === $source->type ) {
+			return $this->translated_or_fallback(
+				__( 'Cannot adopt plugins: this account or site configuration lacks the install_plugins and update_plugins capabilities.', 'ran-booster-wp-pusher-migrator' ),
+				'Cannot adopt plugins: this account or site configuration lacks the install_plugins and update_plugins capabilities.'
+			);
+		}
+
+		return $this->translated_or_fallback(
+			__( 'Cannot adopt themes: this account or site configuration lacks the install_themes and update_themes capabilities.', 'ran-booster-wp-pusher-migrator' ),
+			'Cannot adopt themes: this account or site configuration lacks the install_themes and update_themes capabilities.'
+		);
+	}
+
+	private function manage_url( WpPusherPackage $source ): string {
+		return admin_url( 'admin.php?page=' . ( 1 === $source->type ? 'ran-booster-plugins' : 'ran-booster-themes' ) . '&package=' . rawurlencode( $source->package ) );
 	}
 
 	/** @param array<string, mixed> $row */

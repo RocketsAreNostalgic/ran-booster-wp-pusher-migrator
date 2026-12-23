@@ -60,8 +60,6 @@ final class SourceCardViewTest extends TestCase {
 		$apply_visible       = false;
 		$apply_class         = 'notice-error';
 		$apply_message       = '';
-		$cleanup_pending     = false;
-		$cleanup_error       = '';
 		$completion_visible  = false;
 		$plugins_url         = 'https://example.test/wp-admin/plugins.php';
 		$admin_interaction   = $this->interaction;
@@ -74,9 +72,15 @@ final class SourceCardViewTest extends TestCase {
 		self::assertStringContainsString( '<th scope="row">', $output );
 		self::assertStringContainsString( 'class="ran-booster-wp-pusher-migrator__status-column"', $output );
 		self::assertStringContainsString( 'id="ran-booster-portability-wp-pusher"', $output );
-		self::assertStringContainsString( 'Move each package into Booster', $output );
+		self::assertStringContainsString( 'Adopt each package into Booster', $output );
+		self::assertStringContainsString( 'WP Pusher database records are left untouched', $output );
+		self::assertStringContainsString( 'Booster credential ID', $output );
+		self::assertStringContainsString( 'placeholder="cred_..."', $output );
 		self::assertStringContainsString( 'Use &lt;existing&gt; Booster credentials.', $output );
 		self::assertStringContainsString( 'name="credential_id"', $output );
+		self::assertStringContainsString( 'pattern="[A-Za-z0-9_\-]{3,64}"', $output );
+		self::assertStringContainsString( 'aria-describedby="ran-booster-wp-pusher-credential-guidance"', $output );
+		self::assertStringContainsString( 'Booster’s Credentials screen', $output );
 		self::assertStringContainsString( ' required', $output );
 		self::assertStringContainsString( 'WP Pusher settings found: Not all Pusher settings can be migrated.', $output );
 		self::assertStringContainsString( '>Check</button>', $output );
@@ -126,13 +130,76 @@ final class SourceCardViewTest extends TestCase {
 		self::assertStringNotContainsString( 'Move to Booster (deployments off)', $output );
 	}
 
-	public function test_managed_review_explains_the_remaining_cleanup_action(): void {
+	public function test_managed_review_shows_already_managed_by_booster_and_settings_link(): void {
 		$output = $this->render_public_package( 'managed' );
 
-		self::assertStringContainsString( '<strong>Adoption incomplete</strong>', $output );
-		self::assertStringContainsString( '<span>Booster manages this package; a WP Pusher record remains.</span>', $output );
-		self::assertStringNotContainsString( '<strong>Checked</strong>', $output );
-		self::assertStringContainsString( '>Finish</button>', $output );
+		self::assertStringContainsString( '<strong>Already managed by Booster</strong>', $output );
+		self::assertStringContainsString( '<span>WP Pusher record left untouched.</span>', $output );
+		self::assertStringContainsString( '>Settings</a>', $output );
+		self::assertStringNotContainsString( '>Finish</button>', $output );
+		self::assertStringNotContainsString( '>Adopt</button>', $output );
+	}
+
+	public function test_missing_adopt_capabilities_omits_adopt_button_and_explains_requirement(): void {
+		$presenter = new MigrationPresenter(
+			new CandidateFactory(
+				static fn (): array => array( 'fixture/fixture.php' => array( 'Name' => 'Fixture Plugin' ) ),
+				static fn ( string $stylesheet ): object => new FakeTheme( $stylesheet, true )
+			),
+			new SourceCardInteractionSpy()
+		);
+		$plugin    = WpPusherPackage::from_row(
+			array(
+				'id'           => '1',
+				'package'      => 'fixture/fixture.php',
+				'repository'   => 'RocketsAreNostalgic/booster-fixture-plugin',
+				'branch'       => 'main',
+				'type'         => '1',
+				'status'       => '1',
+				'ptd'          => '0',
+				'host'         => 'gh',
+				'private'      => '0',
+				'subdirectory' => null,
+			)
+		);
+		$theme     = WpPusherPackage::from_row(
+			array(
+				'id'           => '2',
+				'package'      => 'booster-fixture-theme',
+				'repository'   => 'RocketsAreNostalgic/booster-fixture-theme',
+				'branch'       => 'main',
+				'type'         => '2',
+				'status'       => '1',
+				'ptd'          => '0',
+				'host'         => 'gh',
+				'private'      => '0',
+				'subdirectory' => null,
+			)
+		);
+		$plugin_rv = new PortabilityReviewResult(
+			new PortabilityCandidate( 'plugin', $plugin->package, 'Fixture Plugin', 'gh', $plugin->repository, 'main' ),
+			'adopt',
+			'ready',
+			'Ready to adopt.',
+			'v1:' . str_repeat( 'a', 64 )
+		);
+		$theme_rv  = new PortabilityReviewResult(
+			new PortabilityCandidate( 'theme', $theme->package, 'Fixture Theme', 'gh', $theme->repository, 'main' ),
+			'adopt',
+			'ready',
+			'Ready to adopt.',
+			'v1:' . str_repeat( 'b', 64 )
+		);
+
+		$output = $this->render_rows(
+			array(
+				$presenter->row( $plugin, $plugin_rv, false, false ),
+				$presenter->row( $theme, $theme_rv, false, false ),
+			)
+		);
+
+		self::assertStringContainsString( 'install_plugins and update_plugins', $output );
+		self::assertStringContainsString( 'install_themes and update_themes', $output );
 		self::assertStringNotContainsString( '>Adopt</button>', $output );
 	}
 
@@ -234,7 +301,8 @@ final class SourceCardViewTest extends TestCase {
 			$output
 		);
 		self::assertStringContainsString( 'Migration complete!', $output );
-		self::assertStringContainsString( 'No WP Pusher packages remain. You can now uninstall WP Pusher.', $output );
+		self::assertStringContainsString( 'Every retained WP Pusher package is now managed by Booster.', $output );
+		self::assertStringContainsString( 'WP Pusher database records were left untouched', $output );
 		self::assertStringContainsString(
 			'class="notice notice-success inline ran-booster-wp-pusher-migrator__completion-advisory"',
 			$output
@@ -365,7 +433,7 @@ final class SourceCardViewTest extends TestCase {
 		}
 	}
 
-	public function test_verified_apply_and_cleanup_error_remain_visible_even_with_panel_read_error(): void {
+	public function test_verified_apply_remains_visible_even_with_panel_read_error(): void {
 		$rows                = array();
 		$error               = 'Could not access WP Pusher data: a database query failed (code: db_query_failed).';
 		$info                = '';
@@ -375,8 +443,6 @@ final class SourceCardViewTest extends TestCase {
 		$apply_visible       = true;
 		$apply_class         = 'notice-success';
 		$apply_message       = 'Imported.';
-		$cleanup_pending     = true;
-		$cleanup_error       = 'Could not access <WP Pusher> data (code: db_query_failed).';
 		$completion_visible  = false;
 		$plugins_url         = 'https://example.test/wp-admin/plugins.php';
 		$admin_interaction   = new SourceCardInteractionSpy();
@@ -387,8 +453,6 @@ final class SourceCardViewTest extends TestCase {
 
 		self::assertStringContainsString( 'class="notice notice-success inline"', $output );
 		self::assertStringContainsString( 'Imported.', $output );
-		self::assertStringContainsString( 'The package is safely stored in Booster, but its old WP Pusher record remains.', $output );
-		self::assertStringContainsString( 'Could not access &lt;WP Pusher&gt; data (code: db_query_failed).', $output );
 		self::assertStringContainsString( 'class="notice notice-error inline"', $output );
 		self::assertStringContainsString( 'Could not access WP Pusher data: a database query failed (code: db_query_failed).', $output );
 		self::assertStringNotContainsString( 'completion-panel--visible', $output );
@@ -461,8 +525,6 @@ final class SourceCardViewTest extends TestCase {
 		$apply_visible       = false;
 		$apply_class         = 'notice-error';
 		$apply_message       = '';
-		$cleanup_pending     = false;
-		$cleanup_error       = '';
 		$completion_visible  = ! $has_info && array() === $rows;
 		$plugins_url         = 'https://example.test/wp-admin/plugins.php';
 		$admin_interaction   = $this->interaction ?? new SourceCardInteractionSpy();

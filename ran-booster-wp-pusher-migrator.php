@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: RAN Booster WP Pusher Migrator
+ * Plugin Name: RAN Booster Migrator for WP Pusher
  * Plugin URI: https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator
  * Description: Migrates supported retained WP Pusher package ownership into RAN Booster.
  * x-release-please-start-version
