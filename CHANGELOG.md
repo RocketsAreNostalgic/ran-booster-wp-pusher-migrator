@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0-beta.15](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/compare/v0.1.0-beta.14...v0.1.0-beta.15) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **migration:** adopt api 6 read-only flow and guards ([#117](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/issues/117))
+
+### Features
+
+* **admin-ui:** link paused compatibility notice to Booster help ([#125](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/issues/125)) ([4c1453c](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/commit/4c1453c66a3498c5999a739e775044759c6032a8))
+* **migration:** adopt api 6 read-only flow and guards ([#117](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/issues/117)) ([225bb97](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/commit/225bb9730b3beab71b3854632ae5cbc1f6135595))
+
 ## [0.1.0-beta.14](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/compare/v0.1.0-beta.13...v0.1.0-beta.14) (2026-12-16)
 
 
