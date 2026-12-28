@@ -213,6 +213,7 @@ function get_plugins(): array {
 }
 
 require_once __DIR__ . '/fixtures/Ran_Booster_Wp_Pusher_Migrator_Wp_Die_Exception.php';
+require_once __DIR__ . '/fixtures/FakeTheme.php';
 require_once __DIR__ . '/fixtures/PortabilityApi.php';
 require_once __DIR__ . '/fixtures/AdminInteractionApi.php';
 require_once dirname( __DIR__ ) . '/src/Autoloader.php';

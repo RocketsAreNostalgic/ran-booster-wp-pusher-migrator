@@ -63,7 +63,7 @@ final readonly class MigrationService {
 	/**
 	 * Check locally whether Booster already manages one retained package without network calls.
 	 */
-	public function is_package_managed( WpPusherPackage $source ): ?bool {
+	public function is_package_managed( WpPusherPackage|WpPusherRejectedPackage $source ): ?bool {
 		return $this->portability->is_package_managed(
 			1 === $source->type ? 'plugin' : 'theme',
 			$source->package

@@ -79,6 +79,7 @@ final class SourceCardViewTest extends TestCase {
 		self::assertStringContainsString( 'Use &lt;existing&gt; Booster credentials.', $output );
 		self::assertStringContainsString( 'name="credential_id"', $output );
 		self::assertStringContainsString( 'pattern="[A-Za-z0-9_\-]{3,64}"', $output );
+		self::assertStringContainsString( 'id="ran-booster-wp-pusher-credential-guidance"', $output );
 		self::assertStringContainsString( 'aria-describedby="ran-booster-wp-pusher-credential-guidance"', $output );
 		self::assertStringContainsString( 'Booster’s Credentials screen', $output );
 		self::assertStringContainsString( ' required', $output );
@@ -379,6 +380,12 @@ final class SourceCardViewTest extends TestCase {
 		);
 		self::assertStringNotContainsString( '<script', $output );
 		self::assertSame( array( 'wp-pusher:check-package' ), $interaction->rendered_operations );
+
+		$managed_output = $this->render_rows( array( $presenter->rejected_row( $rejected, true ) ) );
+		self::assertStringContainsString( '<strong>Already managed by Booster</strong>', $managed_output );
+		self::assertStringContainsString( 'href="https://example.test/wp-admin/admin.php?page=ran-booster-plugins&amp;package=bad%2Fbad.php"', $managed_output );
+		self::assertStringContainsString( '>Settings</a>', $managed_output );
+		self::assertStringNotContainsString( 'Cannot adopt', $managed_output );
 	}
 
 	public function test_rejected_multibyte_subdirectory_truncates_on_utf8_boundary_and_retains_reason(): void {

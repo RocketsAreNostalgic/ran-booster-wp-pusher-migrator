@@ -342,9 +342,6 @@ final readonly class MigrationRequestController {
 
 		$managed = $managed_packages ?? $this->managed_packages_map( $inventory );
 		foreach ( $inventory->entries as $entry ) {
-			if ( $entry instanceof WpPusherRejectedPackage ) {
-				return false;
-			}
 			if ( true !== ( $managed[ $entry->id ] ?? false ) ) {
 				return false;
 			}
@@ -357,9 +354,7 @@ final readonly class MigrationRequestController {
 	private function managed_packages_map( WpPusherInventory $inventory ): array {
 		$managed = array();
 		foreach ( $inventory->entries as $entry ) {
-			if ( $entry instanceof WpPusherPackage ) {
-				$managed[ $entry->id ] = true === $this->migration->is_package_managed( $entry );
-			}
+			$managed[ $entry->id ] = true === $this->migration->is_package_managed( $entry );
 		}
 
 		return $managed;

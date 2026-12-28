@@ -16,8 +16,9 @@ WP Pusher records have been adopted or migrated manually.
   API 6 review and apply flow.
 - Adopts packages with deployment Disabled.
 - Keeps WP Pusher's database tables strictly read-only — source rows are never
-  modified or deleted, so switching back to WP Pusher remains safe until you
-  uninstall WP Pusher from WordPress Plugins.
+  modified or deleted, so switching back to WP Pusher remains safe (deactivate
+  RAN Booster first before re-activating WP Pusher) until you uninstall WP
+  Pusher from WordPress Plugins.
 - Detects packages already managed by Booster locally via Portability API 6
   (`is_package_managed()`) and marks them **Already managed by Booster**.
 - Leaves unsupported GitLab rows visible for manual migration.
@@ -92,7 +93,8 @@ offered under the same slug; it is not an update feed.
    For private repositories, enter the saved Booster credential ID (`cred_...`)
    from Booster's Credentials screen.
 5. Confirm the adopted Booster package is Disabled. Your WP Pusher database
-   records are left untouched so switching back remains safe.
+   records are left untouched so switching back remains safe (deactivate RAN
+   Booster first before re-activating WP Pusher).
 6. After all rows are managed by Booster, delete WP Pusher through WordPress
    when you are ready. WP Pusher's uninstaller removes its local data and
    attempts to revoke the site's license activation.

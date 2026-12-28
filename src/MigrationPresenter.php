@@ -185,14 +185,15 @@ final readonly class MigrationPresenter {
 	): array {
 		$rows = array();
 		foreach ( $entries as $entry ) {
+			$already_managed = true === ( $managed_packages[ $entry->id ] ?? false );
 			if ( $entry instanceof WpPusherRejectedPackage ) {
-				$rows[] = $this->rejected_row( $entry );
+				$rows[] = $this->rejected_row( $entry, $already_managed );
 				continue;
 			}
 			$rows[] = $this->row(
 				$entry,
 				null !== $review && $review->candidate->identifier === $entry->package ? $review : null,
-				true === ( $managed_packages[ $entry->id ] ?? false ),
+				$already_managed,
 				$adoptable_packages[ $entry->id ] ?? true
 			);
 		}
@@ -200,15 +201,27 @@ final readonly class MigrationPresenter {
 	}
 
 	/** @return array<string, mixed> */
-	public function rejected_row( WpPusherRejectedPackage $rejected ): array {
-		$status_message = match ( $rejected->reason ) {
-			WpPusherRejectedPackage::REASON_INVALID_SUBDIRECTORY => sprintf(
-				/* translators: %s: stored WP Pusher subdirectory value. */
-				__( "Can't migrate: subdirectory \"%s\" isn't a plain relative path.", 'ran-booster-wp-pusher-migrator' ),
-				$rejected->display_subdirectory()
-			),
-			default => __( 'This retained package is unsupported.', 'ran-booster-wp-pusher-migrator' ),
-		};
+	public function rejected_row( WpPusherRejectedPackage $rejected, bool $already_managed = false ): array {
+		if ( $already_managed ) {
+			$status_heading = __( 'Already managed by Booster', 'ran-booster-wp-pusher-migrator' );
+			$status_message = __( 'WP Pusher record left untouched.', 'ran-booster-wp-pusher-migrator' );
+			$action         = 'manage';
+			$manage_url     = $this->manage_url( $rejected );
+			$manage_label   = __( 'Settings', 'ran-booster-wp-pusher-migrator' );
+		} else {
+			$status_heading = __( 'Cannot adopt', 'ran-booster-wp-pusher-migrator' );
+			$status_message = match ( $rejected->reason ) {
+				WpPusherRejectedPackage::REASON_INVALID_SUBDIRECTORY => sprintf(
+					/* translators: %s: stored WP Pusher subdirectory value. */
+					__( "Can't migrate: subdirectory \"%s\" isn't a plain relative path.", 'ran-booster-wp-pusher-migrator' ),
+					$rejected->display_subdirectory()
+				),
+				default => __( 'This retained package is unsupported.', 'ran-booster-wp-pusher-migrator' ),
+			};
+			$action       = 'none';
+			$manage_url   = '';
+			$manage_label = '';
+		}
 
 		return array(
 			'package'            => $rejected->package,
@@ -223,13 +236,13 @@ final readonly class MigrationPresenter {
 			'review_fingerprint' => '',
 			'credential_id'      => '',
 			'migration_complete' => false,
-			'status_heading'     => __( 'Cannot adopt', 'ran-booster-wp-pusher-migrator' ),
+			'status_heading'     => $status_heading,
 			'status_message'     => $status_message,
 			'status_strong'      => true,
-			'action'             => 'none',
+			'action'             => $action,
 			'action_label'       => '',
-			'manage_url'         => '',
-			'manage_label'       => '',
+			'manage_url'         => $manage_url,
+			'manage_label'       => $manage_label,
 			'form_request'       => null,
 			'target_element_id'  => '',
 			'error_region_id'    => $this->error_region_id_for_identity( $rejected->type, $rejected->package ),
@@ -342,7 +355,7 @@ final readonly class MigrationPresenter {
 		);
 	}
 
-	private function manage_url( WpPusherPackage $source ): string {
+	private function manage_url( WpPusherPackage|WpPusherRejectedPackage $source ): string {
 		return admin_url( 'admin.php?page=' . ( 1 === $source->type ? 'ran-booster-plugins' : 'ran-booster-themes' ) . '&package=' . rawurlencode( $source->package ) );
 	}
 

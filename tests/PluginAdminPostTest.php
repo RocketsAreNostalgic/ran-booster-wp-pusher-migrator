@@ -497,6 +497,12 @@ final class PluginAdminPostTest extends TestCase {
 			self::assertStringContainsString( $case['expected_text'], $interaction->fragment, $label );
 			self::assertStringNotContainsString( '>Adopt</button>', $interaction->fragment, $label );
 
+			// Non-JS panel review also omits Adopt and displays the missing capability message.
+			$_POST        = $this->review_request( $source );
+			$panel_output = $this->capture_panel();
+			self::assertStringContainsString( $case['expected_text'], $panel_output, $label );
+			self::assertStringNotContainsString( '>Adopt</button>', $panel_output, $label );
+
 			// Direct apply POST fails closed without invoking PortabilityFacade::apply().
 			$_POST = $this->apply_request( $source, 'v1:' . str_repeat( 'a', 64 ) );
 			$this->run_handler();
@@ -516,8 +522,9 @@ final class PluginAdminPostTest extends TestCase {
 		);
 		$database    = new AdminPostDatabase();
 		$portability = new AdminPostPortabilityFacade();
+		$interaction = new AdminPostInteractionSpy();
 		$portability->managed_packages['plugin:fixture/fixture.php'] = true;
-		$this->connect( $database, $portability, new AdminPostInteractionSpy() );
+		$this->connect( $database, $portability, $interaction );
 
 		$output = $this->capture_panel();
 
@@ -525,6 +532,13 @@ final class PluginAdminPostTest extends TestCase {
 		self::assertStringContainsString( '>Settings</a>', $output );
 		self::assertStringNotContainsString( 'Cannot adopt', $output );
 		self::assertStringNotContainsString( '>Adopt</button>', $output );
+
+		// Enhanced review also preserves Already managed by Booster when is_package_managed() is true.
+		$_POST = $this->review_request( $this->source_package( $database ) );
+		$this->run_handler();
+		self::assertStringContainsString( '<strong>Already managed by Booster</strong>', $interaction->fragment );
+		self::assertStringContainsString( '>Settings</a>', $interaction->fragment );
+		self::assertStringNotContainsString( '>Adopt</button>', $interaction->fragment );
 	}
 
 	public function test_missing_source_returns_conflict_without_replacing_the_row(): void {
@@ -685,13 +699,32 @@ final class PluginAdminPostTest extends TestCase {
 		$this->controller->render_overview_prompt();
 		self::assertSame( '', (string) ob_get_clean() );
 
-		// A rejected row keeps the prompt visible.
-		$row                 = AdminPostDatabase::fixture_row();
-		$row['subdirectory'] = '../invalid';
-		$database->rows      = array( $row );
+		// An unmanaged rejected subdirectory row keeps the prompt visible and completion hidden.
+		$rejected_row                 = AdminPostDatabase::fixture_row();
+		$rejected_row['id']           = '2';
+		$rejected_row['package']      = 'bad/bad.php';
+		$rejected_row['repository']   = 'RocketsAreNostalgic/bad-plugin';
+		$rejected_row['subdirectory'] = '../invalid';
+		$database->rows               = array( AdminPostDatabase::fixture_row(), $rejected_row );
+
+		$portability->managed_packages['plugin:fixture/fixture.php'] = true;
+		$portability->managed_packages['plugin:bad/bad.php']         = false;
 		ob_start();
 		$this->controller->render_overview_prompt();
 		self::assertStringContainsString( 'WP Pusher', (string) ob_get_clean() );
+		$panel_with_unmanaged_rejected = $this->capture_panel();
+		self::assertStringContainsString( '<strong>Cannot adopt</strong>', $panel_with_unmanaged_rejected );
+		self::assertStringNotContainsString( 'completion-panel--visible', $panel_with_unmanaged_rejected );
+
+		// Once the rejected package is manually moved into Booster, the prompt clears and completion shows.
+		$portability->managed_packages['plugin:bad/bad.php'] = true;
+		ob_start();
+		$this->controller->render_overview_prompt();
+		self::assertSame( '', (string) ob_get_clean() );
+		$panel_with_managed_rejected = $this->capture_panel();
+		self::assertStringContainsString( 'completion-panel--visible', $panel_with_managed_rejected );
+		self::assertStringContainsString( 'package=bad%2Fbad.php', $panel_with_managed_rejected );
+		self::assertStringNotContainsString( '<strong>Cannot adopt</strong>', $panel_with_managed_rejected );
 	}
 
 	public function test_overview_prompt_suppresses_errors_and_respects_authority(): void {
