@@ -8,8 +8,8 @@ WP Pusher uninstall.
 
 This source candidate uses Core Portability API 6 and Admin Interaction
 API 3 request-local boundaries. The automated released-host tuple is Core
-`v1.0.0-beta.53` (Portability API 5, held pending the API 6 Core beta release);
-exact-candidate installed/manual acceptance remains required.
+`v1.0.0-beta.60` (Portability API 6); it certifies the current declaration
+surface, while exact-candidate installed/manual acceptance remains required.
 Core publishes no logging capability to this add-on.
 Do not duplicate Core identity, repository resolution, adoption, or
 package mutation logic.

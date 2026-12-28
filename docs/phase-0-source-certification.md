@@ -118,20 +118,20 @@ not make internal methods a supported external API.
 
 `composer.json` is the sole machine-readable owner of the exact
 `extra.ran-booster-core-certification` tag/full-commit tuple. The current
-selected immutable release is RAN Booster `v1.0.0-beta.53`, whose source exposes
-Portability API 5 and Admin Interaction API 3 without a Logging facade.
+selected immutable release is RAN Booster `v1.0.0-beta.60`, whose source exposes
+Portability API 6 and Admin Interaction API 3 without a Logging facade.
 
-The current automated released-host evidence (11 December 2026) is:
+The current automated released-host evidence (28 December 2026) is:
 
-- GitHub release ID `477925870`, published and immutable;
-- plugin ZIP asset ID `864579741`;
-- asset `ran-booster-1.0.0-beta.53.zip`;
-- asset size `8,048,930` bytes;
+- GitHub release ID `500204731`, published and immutable;
+- plugin ZIP asset ID `955444976`;
+- asset `ran-booster-1.0.0-beta.60.zip`;
+- asset size `10,312,229` bytes;
 - downloaded asset digest
-  `sha256:011cd698997860742fcd0886b1f48a7c94a73aec14431885cdcf2165412a6e8a`;
+  `sha256:75cf00c56651c0cced4b557397cc399472ff9a6c9df417fed90f524187c3e801`;
 - release/tag target and archive source identity: the exact certification commit
   owned by `composer.json`;
-- source tree `d2f8e44d81b2eaa639fe24f539e3ddc3675ed2ab`.
+- source tree `d4ad6c190048edb8b21ced2a2e56e6da5f2dab7d`.
 
 This is the current automated released-host certification. It does not relabel
 the earlier automated or installed evidence, and it does not complete the
@@ -140,6 +140,18 @@ manual release gate.
 ### Historical automated released-host evidence
 
 The prior automated released-host certification selected Core
+`v1.0.0-beta.53` (11 December 2026), exposing Portability API 5 and Admin
+Interaction API 3 without a Logging facade. Its retained publication record is:
+
+- GitHub release ID `477925870`, published and immutable;
+- plugin ZIP asset ID `864579741`;
+- asset `ran-booster-1.0.0-beta.53.zip`;
+- asset size `8,048,930` bytes;
+- downloaded asset digest
+  `sha256:011cd698997860742fcd0886b1f48a7c94a73aec14431885cdcf2165412a6e8a`;
+- source tree `d2f8e44d81b2eaa639fe24f539e3ddc3675ed2ab`.
+
+The earlier automated released-host certification selected Core
 `v1.0.0-beta.37`, exposing Portability API 4 and Admin Interaction API 3
 without a Logging facade. Its retained publication record is:
 
@@ -162,8 +174,8 @@ without a Logging facade. Its retained publication record is:
   `sha256:cf0ebbd306fa9086a9f885974f490b0cacb4a172c20f6b290dde13d2f3a7b2c5`;
 - source tree `3ca9f410de65a1c513494dded1793fcf9b05d01a`.
 
-Those historical API 3 and API 4 records remain separate from the current
-beta.53/API5 certification and from every installed acceptance record.
+Those historical API 3, API 4 and API 5 records remain separate from the current
+beta.60/API6 certification and from every installed acceptance record.
 
 The historical Phase 0 installed proof used the then-current beta.14 Core
 artifact at source commit
@@ -183,11 +195,11 @@ and a checked-out Core whose HEAD or tag resolution contradicts the tuple.
 Quality checks out the certified commit and proves that its exact tag resolves
 to that commit before checking the two real facade constants and ready actions.
 
-The current beta.53 tuple records automated released-host certification only. The earlier disposable
+The current beta.60 tuple records automated released-host certification only. The earlier disposable
 [installed candidate and load-order proof](installed-candidate-load-order-proof.md)
 retained the exact Phase 0 Migrator candidate ZIP and installed it beside the
 historical beta.14 Core artifact and an inactive WP Pusher 3.0.13 fixture. It is
-not installed-runtime evidence for the current beta.53 certification or the
+not installed-runtime evidence for the current beta.60 certification or the
 next Migrator release candidate.
 
 ## Pre-M1 lifecycle characterization

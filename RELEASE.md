@@ -21,12 +21,12 @@ The repository-local contract remains:
 - require the plugin header, package manifest, and Release Please manifest to
   agree on the version;
 - verify the exact certified RAN Booster Core tag/commit and its Portability API
-  5 and Admin Interaction API 3 surfaces;
+  6 and Admin Interaction API 3 surfaces;
 - retain the repository-specific installed/manual migration evidence required
   by the product.
 
 The automated released-host certification selects immutable Booster
-`v1.0.0-beta.53` with Portability API 5 and Admin Interaction API 3.
+`v1.0.0-beta.60` with Portability API 6 and Admin Interaction API 3.
 The sole machine-readable tag/full-commit tuple is
 `extra.ran-booster-core-certification` in `composer.json`. This automated
 certification is not a runtime Core pin and does not replace the installed-site
@@ -49,7 +49,7 @@ ZIP SHA-256, certified Booster tag, date, disposable-site identity, and the
 result of each item on the release pull request before merge.
 
 1. Run `composer analyze:certified` against the matching immutable Core. The
-   selected beta.53 tuple supplies Portability5 / Admin Interaction3. Changing
+   selected beta.60 tuple supplies Portability6 / Admin Interaction3. Changing
    this tuple requires a genuine immutable release and fresh automated proof;
    items 3–5 remain the separate owner-verified installed acceptance gate.
    Both release-candidate Quality and the

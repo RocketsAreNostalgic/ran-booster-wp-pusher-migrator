@@ -45,9 +45,9 @@ database version declaration remains `1.0`; that declaration alone does not prov
 compatibility. Unsupported schema, row values or inventory are refused before
 adoption. This does not certify untested future WP Pusher versions.
 
-The automated released-host certification is RAN Booster `v1.0.0-beta.53`,
-which supplies Portability API 5 and Admin Interaction API 3. It verifies the
-real declarations for this API 5 candidate, while remaining separate from the
+The automated released-host certification is RAN Booster `v1.0.0-beta.60`,
+which supplies Portability API 6 and Admin Interaction API 3. It verifies the
+real declarations for this API 6 candidate, while remaining separate from the
 installed migration acceptance gate: publication
 remains held until the exact candidate completes the checklist in `RELEASE.md`.
 `extra.ran-booster-core-certification` in `composer.json` records the exact tag
@@ -157,8 +157,8 @@ bash scripts/reseed-local-wp-pusher-fixtures.sh \
 The script verifies the expected site URL and exact WP Pusher table schema,
 refuses to replace existing plugin paths, and inserts only missing WP Pusher
 rows. It never deletes Booster management records. The first cycle tests
-adoption; later reseeded cycles test the already-managed review and exact
-source-row removal path. The fake Bitbucket repository is deliberately
+adoption; later reseeded cycles test the already-managed read-only detection
+path. The fake Bitbucket repository is deliberately
 unresolvable so **Check** exercises provider failure handling; the GitLab row
 renders **Cannot adopt** without offering an action.
 
