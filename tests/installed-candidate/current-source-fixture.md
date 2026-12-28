@@ -1,4 +1,4 @@
-# Current API 5 source fixture
+# Current API 6 source fixture
 
 `current-source-fixture.sh` is an additive setup/readback helper for Blueprint's
 real HTTP migration tests. It does not run those tests or supersede the historical
@@ -70,12 +70,13 @@ creates secrets, or selects a credential automatically.
 
 The helper checks the real `admin_post_ran_booster_wp_pusher_migrator_package`
 hook contains the installed `MigrationRequestController::handle_admin_post`
-callback against Core Portability API 5. An unrelated callback does not establish
+callback against Core Portability API 6. An unrelated callback does not establish
 Migrator composition.
 
-`cleanup` requires the fixture ownership option and deletes only an unchanged
-exact fixture row through the source reader's `delete_exact`. A row already
-removed by the real successful Apply is accepted. Changed rows are preserved
+`cleanup` requires the fixture ownership option, verifies the fixture row matches
+its seeded contents (or is already absent), and deletes only that fixture row
+directly via `$wpdb->delete` because the Migrator itself is strictly read-only
+and leaves WP Pusher rows untouched during Apply. Changed rows are preserved
 and cause refusal. Cleanup requires the supported source table to remain present
 and reads back an empty inventory before releasing ownership. An absent fixture
 ID alongside another row, a missing table, or failed ownership-option deletion
@@ -91,8 +92,9 @@ a new helper pin; this change does not silently update their provenance.
 Source/static checks do not establish installed acceptance. The outstanding
 proof is the connected real HTTP review, provider A-to-B switch, stale Apply
 refusal before credentials/provider I/O, unchanged retained source row and
-unchanged Core management/sidecar state, followed by successful cleanup only
-after a freshly verified Disabled target. PR 75's immutable Core certification
+unchanged Core management/sidecar state, followed by a freshly verified Disabled
+target while the retained WP Pusher source row stays untouched and renders as
+already managed. PR 75's immutable Core certification
 and Migrator manual acceptance hold remain independent requirements.
 
 ## What the current evidence establishes

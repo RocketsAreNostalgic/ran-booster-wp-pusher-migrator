@@ -10,7 +10,7 @@ prerelease line was rebooted. Release Please remains the sole versioning engine.
 
 ## Product release contract
 
-RAN Booster WP Pusher Migrator is a Profile B consumer because the installable
+RAN Booster Migrator for WP Pusher is a Profile B consumer because the installable
 ZIP is an authoritative built artifact rather than GitHub's generated source
 archive.
 
@@ -21,12 +21,12 @@ The repository-local contract remains:
 - require the plugin header, package manifest, and Release Please manifest to
   agree on the version;
 - verify the exact certified RAN Booster Core tag/commit and its Portability API
-  5 and Admin Interaction API 3 surfaces;
+  6 and Admin Interaction API 3 surfaces;
 - retain the repository-specific installed/manual migration evidence required
   by the product.
 
 The automated released-host certification selects immutable Booster
-`v1.0.0-beta.53` with Portability API 5 and Admin Interaction API 3.
+`v1.0.0-beta.60` with Portability API 6 and Admin Interaction API 3.
 The sole machine-readable tag/full-commit tuple is
 `extra.ran-booster-core-certification` in `composer.json`. This automated
 certification is not a runtime Core pin and does not replace the installed-site
@@ -49,7 +49,7 @@ ZIP SHA-256, certified Booster tag, date, disposable-site identity, and the
 result of each item on the release pull request before merge.
 
 1. Run `composer analyze:certified` against the matching immutable Core. The
-   selected beta.53 tuple supplies Portability5 / Admin Interaction3. Changing
+   selected beta.60 tuple supplies Portability6 / Admin Interaction3. Changing
    this tuple requires a genuine immutable release and fresh automated proof;
    items 3–5 remain the separate owner-verified installed acceptance gate.
    Both release-candidate Quality and the
@@ -62,22 +62,24 @@ result of each item on the release pull request before merge.
    `ran-booster-wp-pusher-migrator/` root and no tests, tools, workflows,
    scripts, dependency directories, or repository metadata.
 3. Install that exact ZIP beside the certified released Booster generation
-   exposing **Portability API 5 and Admin Interaction API 3**, with no add-on
+   exposing **Portability API 6 and Admin Interaction API 3**, with no add-on
    Logging API, in an isolated disposable single-site WordPress installation.
    For Bitbucket coverage, also install the compatible released RAN Booster
-   Bitbucket Cloud add-on.
+   for Bitbucket Cloud add-on.
 4. Exercise inactive and active WP Pusher, missing installation, unsupported schema or malformed records, unsupported
    providers, public/private plugin and theme rows, public Bitbucket adoption,
    private Bitbucket adoption with an existing replacement Booster credential
-   profile, Bitbucket with the add-on missing or incompatible, stale
-   review/apply data, conflicting managed targets, partial exact source-row
-   deletion recovery, and both plugin load orders. Confirm GitLab rows remain
-   visible as unsupported with no adoption action.
-5. Confirm every adopted target is freshly verified and Disabled before exact
-   source-row deletion. Verify the completion advisory links to Installed
-   Plugins and the WP Pusher dashboard, describes WP Pusher-owned uninstall,
-   and leaves settings, the empty package table, plugin files, and remote
-   webhooks untouched.
+   profile, Bitbucket with the add-on missing or incompatible, missing
+   `install_*`/`update_*` adoption capabilities, stale review/apply data,
+   conflicting managed targets, and both plugin load orders. Confirm GitLab rows
+   remain visible as unsupported with no adoption action.
+5. Confirm every adopted target is freshly verified and Disabled while its WP
+   Pusher source row remains unchanged, transitions to **Already managed by
+   Booster** with a **Settings** link, and suppresses the Overview migration
+   prompt once every retained package is managed. Verify the completion advisory
+   links to Installed Plugins and the WP Pusher dashboard, describes
+   WP Pusher-owned uninstall, and leaves WP Pusher settings, retained package
+   rows, plugin files, and remote webhooks untouched.
 6. Keep the evidence private when it contains repository/site identity or
    credentials; the release-PR record should contain only the safe result,
    exact public candidate/archive identities, and a reference to retained

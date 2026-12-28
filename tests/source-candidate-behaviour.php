@@ -45,7 +45,7 @@ require $ran_booster_wp_pusher_migrator_root . '/src/Autoloader.php';
 require $ran_booster_wp_pusher_migrator_root . '/tests/WpPusherSourceTest.php';
 
 $ran_booster_wp_pusher_migrator_candidate = 'candidate' === $ran_booster_wp_pusher_migrator_mode;
-expect( PortabilityFacade::API_VERSION === ( $ran_booster_wp_pusher_migrator_candidate ? 5 : 2 ), 'Unexpected Portability API generation.' );
+expect( PortabilityFacade::API_VERSION === ( $ran_booster_wp_pusher_migrator_candidate ? 6 : 2 ), 'Unexpected Portability API generation.' );
 $ran_booster_wp_pusher_migrator_array_method = $ran_booster_wp_pusher_migrator_candidate ? 'to_array' : 'toArray';
 $ran_booster_wp_pusher_migrator_nonce_method = $ran_booster_wp_pusher_migrator_candidate ? 'nonce_action' : 'nonceAction';
 $ran_booster_wp_pusher_migrator_resolved     = $ran_booster_wp_pusher_migrator_candidate ? 'from_resolved' : 'fromResolved';
@@ -54,6 +54,7 @@ $ran_booster_wp_pusher_migrator_verified     = $ran_booster_wp_pusher_migrator_c
 $ran_booster_wp_pusher_migrator_facade                  = new class() extends PortabilityFacade {
 	public string $resolved_method = '';
 	public int $calls              = 0;
+	public ?bool $managed          = false;
 
 	public function review( PortabilityCandidate $candidate, string $nonce ): PortabilityReviewResult {
 		unset( $nonce );
@@ -64,7 +65,13 @@ $ran_booster_wp_pusher_migrator_facade                  = new class() extends Po
 	public function apply( PortabilityCandidate $candidate, string $expected_fingerprint, string $nonce ): PortabilityApplyResult {
 		unset( $candidate, $expected_fingerprint, $nonce );
 		++$this->calls;
+		$this->managed = true;
 		return new PortabilityApplyResult( 'adopted', 'none', 'Adopted.', true );
+	}
+
+	public function is_package_managed( string $type, string $identifier ): ?bool {
+		unset( $type, $identifier );
+		return $this->managed;
 	}
 };
 $ran_booster_wp_pusher_migrator_facade->resolved_method = $ran_booster_wp_pusher_migrator_resolved;
@@ -79,25 +86,25 @@ $ran_booster_wp_pusher_migrator_source                  = new WpPusherSource(
 $ran_booster_wp_pusher_migrator_factory                 = new CandidateFactory( static fn (): array => array( 'fixture/fixture.php' => array( 'Name' => 'Fixture Plugin' ) ) );
 $ran_booster_wp_pusher_migrator_service                 = new MigrationService( $ran_booster_wp_pusher_migrator_source, $ran_booster_wp_pusher_migrator_factory, $ran_booster_wp_pusher_migrator_facade );
 $ran_booster_wp_pusher_migrator_package                 = $ran_booster_wp_pusher_migrator_service->packages()[0];
-$ran_booster_wp_pusher_migrator_review                  = $ran_booster_wp_pusher_migrator_service->review( 1, $ran_booster_wp_pusher_migrator_package->fingerprint(), null, 'nonce' );
-$ran_booster_wp_pusher_migrator_result                  = $ran_booster_wp_pusher_migrator_service->apply( 1, $ran_booster_wp_pusher_migrator_package->fingerprint(), null, $ran_booster_wp_pusher_migrator_review->fingerprint, 'nonce' );
-// @phpstan-ignore property.notFound (Paired immutable baseline API 2 uses targetVerified; the candidate API 5 uses target_verified. Both generations run in the existing behavior proof.)
+expect( false === $ran_booster_wp_pusher_migrator_service->is_package_managed( $ran_booster_wp_pusher_migrator_package ), 'Package should not be managed before adoption.' );
+$ran_booster_wp_pusher_migrator_review = $ran_booster_wp_pusher_migrator_service->review( 1, $ran_booster_wp_pusher_migrator_package->fingerprint(), null, 'nonce' );
+$ran_booster_wp_pusher_migrator_result = $ran_booster_wp_pusher_migrator_service->apply( 1, $ran_booster_wp_pusher_migrator_package->fingerprint(), null, $ran_booster_wp_pusher_migrator_review->fingerprint, 'nonce' );
+// @phpstan-ignore property.notFound (Paired immutable baseline API 2 uses targetVerified; the candidate API 6 uses target_verified. Both generations run in the existing behavior proof.)
 expect( $ran_booster_wp_pusher_migrator_result->{$ran_booster_wp_pusher_migrator_verified}, 'Real result property was not consumed.' );
+expect( true === $ran_booster_wp_pusher_migrator_service->is_package_managed( $ran_booster_wp_pusher_migrator_package ), 'Package should be managed after adoption.' );
+expect( 1 === count( $ran_booster_wp_pusher_migrator_database->rows ), 'Read-only adoption must leave the WP Pusher source row untouched.' );
 
 $ran_booster_wp_pusher_migrator_evidence = array(
-	// @phpstan-ignore method.notFound (Paired immutable API 2 baseline retains the legacy spelling; the API 5 candidate spelling is checked by the existing real-generation behavior proof.)
+	// @phpstan-ignore method.notFound (Paired immutable API 2 baseline retains the legacy spelling; the API 6 candidate spelling is checked by the existing real-generation behavior proof.)
 	'candidate'          => $ran_booster_wp_pusher_migrator_review->candidate->{$ran_booster_wp_pusher_migrator_array_method}(),
 	'source_fingerprint' => $ran_booster_wp_pusher_migrator_package->fingerprint(),
 	'review_fingerprint' => $ran_booster_wp_pusher_migrator_review->fingerprint,
-	// @phpstan-ignore method.notFound (Paired immutable API 2 baseline retains the legacy spelling; the API 5 candidate spelling is checked by the existing real-generation behavior proof.)
+	// @phpstan-ignore method.notFound (Paired immutable API 2 baseline retains the legacy spelling; the API 6 candidate spelling is checked by the existing real-generation behavior proof.)
 	'review_nonce'       => $ran_booster_wp_pusher_migrator_service->{$ran_booster_wp_pusher_migrator_nonce_method}( 'review', $ran_booster_wp_pusher_migrator_package ),
-	// @phpstan-ignore method.notFound (Paired immutable API 2 baseline retains the legacy spelling; the API 5 candidate spelling is checked by the existing real-generation behavior proof.)
+	// @phpstan-ignore method.notFound (Paired immutable API 2 baseline retains the legacy spelling; the API 6 candidate spelling is checked by the existing real-generation behavior proof.)
 	'apply_nonce'        => $ran_booster_wp_pusher_migrator_service->{$ran_booster_wp_pusher_migrator_nonce_method}( 'apply', $ran_booster_wp_pusher_migrator_package, null, $ran_booster_wp_pusher_migrator_review->fingerprint ),
 	'apply'              => array( $ran_booster_wp_pusher_migrator_result->status, $ran_booster_wp_pusher_migrator_result->reason, $ran_booster_wp_pusher_migrator_result->message ),
 );
-$ran_booster_wp_pusher_migrator_refusal  = new PortabilityApplyResult( 'blocked', 'forbidden', 'Refused.', false );
-expect( ! $ran_booster_wp_pusher_migrator_service->cleanup( 1, $ran_booster_wp_pusher_migrator_package->fingerprint(), $ran_booster_wp_pusher_migrator_refusal ), 'Unverified target was cleaned up.' );
-expect( 1 === count( $ran_booster_wp_pusher_migrator_database->rows ), 'Refusal changed the source.' );
 try {
 	$ran_booster_wp_pusher_migrator_service->review( 1, 'v1:' . str_repeat( '0', 64 ), null, 'nonce' );
 	throw new RuntimeException( 'Stale source was admitted.' );
@@ -105,8 +112,7 @@ try {
 	expect( 'The WP Pusher package changed. Review it again.' === $error->getMessage(), 'Unexpected stale-source behavior.' );
 }
 expect( 2 === $ran_booster_wp_pusher_migrator_facade->calls, 'Stale source reached the facade.' );
-expect( $ran_booster_wp_pusher_migrator_service->cleanup( 1, $ran_booster_wp_pusher_migrator_package->fingerprint(), $ran_booster_wp_pusher_migrator_result ), 'Verified exact source was not cleaned up.' );
-expect( array() === $ran_booster_wp_pusher_migrator_database->rows, 'Exact cleanup failed.' );
-$ran_booster_wp_pusher_migrator_evidence['cleanup'] = 'unverified-refused;stale-refused;verified-exact-deleted';
+expect( 1 === count( $ran_booster_wp_pusher_migrator_database->rows ), 'WP Pusher source row must remain untouched.' );
+$ran_booster_wp_pusher_migrator_evidence['read_only'] = 'stale-refused;source-row-preserved;managed-readback-verified';
 // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode,WordPress.Security.EscapeOutput.OutputNotEscaped -- Deterministic CLI evidence, without secrets or host identity.
 echo json_encode( $ran_booster_wp_pusher_migrator_evidence, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . PHP_EOL;

@@ -50,8 +50,8 @@ function ran_booster_wp_pusher_migrator_current_boundary( bool $preflight = fals
 		|| is_plugin_active( WpPusherSource::PLUGIN )
 		|| ! $route_composed
 		|| ! defined( 'RAN_BOOSTER_PORTABILITY_API_VERSION' )
-		|| 5 !== constant( 'RAN_BOOSTER_PORTABILITY_API_VERSION' ) ) {
-		throw new RuntimeException( 'The actual API5 Migrator route must be composed and WP Pusher inactive.' );
+		|| 6 !== constant( 'RAN_BOOSTER_PORTABILITY_API_VERSION' ) ) {
+		throw new RuntimeException( 'The actual API6 Migrator route must be composed and WP Pusher inactive.' );
 	}
 	$reflection = new ReflectionClass( WpPusherSource::class );
 	if ( WP_PLUGIN_DIR . '/ran-booster-wp-pusher-migrator/src/WpPusherSource.php' !== $reflection->getFileName() ) {
@@ -117,7 +117,7 @@ function ran_booster_wp_pusher_migrator_current_run( string $phase ): array {
 		if ( ! $source->supported_package_table_present() || ( null === $found && array() !== $rows ) ) {
 			throw new RuntimeException( 'Cleanup refuses a missing source table or changed source inventory.' );
 		}
-		if ( null !== $found && ( ! hash_equals( $expected->fingerprint(), $found->fingerprint() ) || ! $source->delete_exact( $expected ) ) ) {
+		if ( null !== $found && ( ! hash_equals( $expected->fingerprint(), $found->fingerprint() ) || 1 !== $wpdb->delete( $wpdb->prefix . 'wppusher_packages', array( 'id' => $expected->id ), array( '%d' ) ) ) ) {
 			throw new RuntimeException( 'Cleanup refuses a changed source row.' );
 		}
 		$readback = new WpPusherSource();

@@ -16,7 +16,7 @@ final class ReleaseWorkflowTest extends TestCase {
 			self::assertIsString( $document );
 			self::assertStringContainsString( (string) $tuple['tag'], $document );
 			self::assertStringNotContainsString( (string) $tuple['commit'], $document );
-			self::assertStringContainsString( 'Portability API 5', $document );
+			self::assertStringContainsString( 'Portability API 6', $document );
 			self::assertStringContainsString( 'Admin Interaction API 3', $document );
 			self::assertStringContainsString( 'installed', strtolower( $document ) );
 		}
@@ -93,13 +93,10 @@ final class ReleaseWorkflowTest extends TestCase {
 		self::assertStringContainsString( "      - runtime-archive\n", $terminal );
 		self::assertStringContainsString( "      - core-contract\n", $terminal );
 		self::assertStringContainsString( "      - quality\n", $terminal );
-		self::assertStringContainsString( "      - mysql-byte-exact-delete\n", $terminal );
 		self::assertStringContainsString( 'test "$RAN_BASELINE_RESULT" = success', $terminal );
 		self::assertStringContainsString( 'test "$RAN_RUNTIME_ARCHIVE_RESULT" = success', $terminal );
 		self::assertStringContainsString( 'test "$RAN_CORE_CONTRACT_RESULT" = success', $terminal );
 		self::assertStringContainsString( 'test "$RAN_REPOSITORY_QUALITY_RESULT" = success', $terminal );
-		self::assertStringContainsString( 'test "$RAN_MYSQL_PROOF_RESULT" = success', $terminal );
-		self::assertStringContainsString( 'php tests/mysql-byte-exact-delete-proof.php', $quality );
 	}
 
 	public function test_certified_core_checkout_uses_the_exact_local_certification(): void {
@@ -156,7 +153,7 @@ final class ReleaseWorkflowTest extends TestCase {
 		self::assertIsString( $release );
 
 		self::assertStringContainsString( 'Do not merge a Release Please pull request until this gate is complete', $release );
-		self::assertStringContainsString( 'Portability API 5 and Admin Interaction API 3', $release );
+		self::assertStringContainsString( 'Portability API 6 and Admin Interaction API 3', $release );
 		self::assertStringContainsString( 'disposable single-site WordPress installation', $release );
 		self::assertStringContainsString( 'Record the exact candidate SHA', $release );
 		self::assertStringContainsString( 'does not by itself satisfy items 3–5 for a new candidate', $release );

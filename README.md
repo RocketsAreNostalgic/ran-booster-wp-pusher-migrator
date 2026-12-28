@@ -1,6 +1,6 @@
-# RAN Booster WP Pusher Migrator
+# RAN Booster Migrator for WP Pusher
 
-RAN Booster WP Pusher Migrator is a free, temporary bridge for moving supported
+RAN Booster Migrator for WP Pusher is a free, temporary bridge for moving supported
 plugin and theme records from an inactive WP Pusher installation into
 RAN Booster.
 
@@ -13,10 +13,14 @@ WP Pusher records have been adopted or migrated manually.
 - Finds retained GitHub and Bitbucket Cloud package rows from the exact
   supported WP Pusher schema.
 - Passes one unchanged source row at a time through RAN Booster's Portability
-  API 5 review and apply flow.
+  API 6 review and apply flow.
 - Adopts packages with deployment Disabled.
-- Removes a source row only after Core verifies the adopted target and the
-  bridge confirms that the retained row is unchanged.
+- Keeps WP Pusher's database tables strictly read-only — source rows are never
+  modified or deleted, so switching back to WP Pusher remains safe (deactivate
+  RAN Booster first before re-activating WP Pusher) until you uninstall WP
+  Pusher from WordPress Plugins.
+- Detects packages already managed by Booster locally via Portability API 6
+  (`is_package_managed()`) and marks them **Already managed by Booster**.
 - Leaves unsupported GitLab rows visible for manual migration.
 
 The bridge does not import credentials, install package files, enable
@@ -28,12 +32,12 @@ provider webhooks.
 - WordPress 7.0 or newer and PHP 8.3 or newer.
 - A single-site WordPress installation.
 - WP Pusher installed but inactive, with supported retained schema and records.
-- A compatible RAN Booster release exposing Portability API 5 and Admin Interaction API 3.
-- For Bitbucket Cloud packages, the compatible RAN Booster Bitbucket Cloud
+- A compatible RAN Booster release exposing Portability API 6 and Admin Interaction API 3.
+- For Bitbucket Cloud packages, the compatible RAN Booster for Bitbucket Cloud
   add-on installed and active.
 - An existing replacement Booster credential profile for each private
-  repository, including private Bitbucket repositories. The bridge never copies
-  WP Pusher credentials.
+  repository, including private Bitbucket repositories. Enter the saved
+  credential ID (`cred_...`) shown on Booster's Credentials screen. The bridge never copies WP Pusher credentials.
 
 Compatibility follows the actual ten-column retained schema and validated record
 semantics, not an exact WP Pusher plugin version. The official 3.0.18 archive has
@@ -42,9 +46,9 @@ database version declaration remains `1.0`; that declaration alone does not prov
 compatibility. Unsupported schema, row values or inventory are refused before
 adoption. This does not certify untested future WP Pusher versions.
 
-The automated released-host certification is RAN Booster `v1.0.0-beta.53`,
-which supplies Portability API 5 and Admin Interaction API 3. It verifies the
-real declarations for this API 5 candidate, while remaining separate from the
+The automated released-host certification is RAN Booster `v1.0.0-beta.60`,
+which supplies Portability API 6 and Admin Interaction API 3. It verifies the
+real declarations for this API 6 candidate, while remaining separate from the
 installed migration acceptance gate: publication
 remains held until the exact candidate completes the checklist in `RELEASE.md`.
 `extra.ran-booster-core-certification` in `composer.json` records the exact tag
@@ -86,17 +90,20 @@ offered under the same slug; it is not an update feed.
    review one retained package at a time. Confirm the Bitbucket add-on is active
    before reviewing any Bitbucket rows.
 4. Apply only candidates whose installed package and repository identity match.
-5. Confirm the adopted Booster package is Disabled before removing its exact
-   retained WP Pusher row.
-6. After all rows are migrated, delete WP Pusher through WordPress. WP Pusher's
-   uninstaller removes its local data and attempts to revoke the site's license
-   activation.
+   For private repositories, enter the saved Booster credential ID (`cred_...`)
+   from Booster's Credentials screen.
+5. Confirm the adopted Booster package is Disabled. Your WP Pusher database
+   records are left untouched so switching back remains safe (deactivate RAN
+   Booster first before re-activating WP Pusher).
+6. After all rows are managed by Booster, delete WP Pusher through WordPress
+   when you are ready. WP Pusher's uninstaller removes its local data and
+   attempts to revoke the site's license activation.
 7. Confirm the site activation is gone in the WP Pusher dashboard and review
    any provider-side deployment webhooks separately.
 8. Verify the migrated packages, then remove this bridge.
 
-The bridge leaves WP Pusher's settings and empty package table for WP Pusher's
-own uninstaller.
+The bridge is strictly read-only against WP Pusher's database tables and leaves
+WP Pusher's settings and package table untouched for WP Pusher's own uninstaller.
 
 ## Provider support
 
@@ -116,6 +123,12 @@ problems as [SECURITY.md](SECURITY.md) describes, never in a public issue.
 Contributions use the repository workflow described in
 [CONTRIBUTING.md](CONTRIBUTING.md). [RELEASE.md](RELEASE.md) defines the release
 construction, verification, and publication process.
+
+## Trademark notice
+
+WP Pusher's name belongs to its owner. RAN Booster Migrator for WP Pusher is
+independent and isn't affiliated with or endorsed by WP Pusher. See
+[NOTICE.md](NOTICE.md).
 
 ## Development
 
@@ -146,8 +159,8 @@ bash scripts/reseed-local-wp-pusher-fixtures.sh \
 The script verifies the expected site URL and exact WP Pusher table schema,
 refuses to replace existing plugin paths, and inserts only missing WP Pusher
 rows. It never deletes Booster management records. The first cycle tests
-adoption; later reseeded cycles test the already-managed review and exact
-source-row removal path. The fake Bitbucket repository is deliberately
+adoption; later reseeded cycles test the already-managed read-only detection
+path. The fake Bitbucket repository is deliberately
 unresolvable so **Check** exercises provider failure handling; the GitLab row
 renders **Cannot adopt** without offering an action.
 
@@ -161,7 +174,9 @@ immutable releases.
 
 ## License
 
-GPL-2.0-or-later. See [license.txt](license.txt).
+Licensed under [GPL-2.0-or-later](license.txt). That doesn't cover the Rockets
+Are Nostalgic™ and RAN Booster™ names and logos, which are our trademarks. See
+[Notices](NOTICE.md).
 
 ## WordPress frontend baseline
 
