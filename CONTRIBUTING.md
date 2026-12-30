@@ -112,12 +112,13 @@ Never commit a database export either.
 Only the owner decides when something is merged. A passing check or a good review
 isn't permission.
 
-Use **Squash and merge** by default. Use a merge commit only when the separate
-commits are worth keeping. Rebase merging is turned off.
+Use **Squash and merge** by default for ordinary pull requests. Use a merge commit when
+the separate commits are worth keeping. Rebase merging is turned off.
 
-Release pull requests work either way here, so squash those too. **Don't merge one until
-the checks in [Releasing](RELEASE.md) are done for that exact ZIP,** including a real
-migration on a disposable site.
+Use **Create a merge commit** (never squash or rebase) for `chore(main): release ...`
+Release Please pull requests under Profile B. **Don't merge one until the checks in
+[Releasing](RELEASE.md) are done for that exact ZIP,** including a real migration on a
+disposable site.
 
 Write the title as a [Conventional Commit](https://www.conventionalcommits.org/),
 such as `fix(adoption): keep the row when a check fails`. When you squash, the title becomes the commit message, and
