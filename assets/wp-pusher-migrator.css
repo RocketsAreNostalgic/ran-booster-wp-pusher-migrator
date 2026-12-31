@@ -43,9 +43,20 @@
 	color: var(--ran-booster-status-error, #b32d2e);
 }
 
+/* Keep the 4-column widefat migration table horizontally scrollable down to 320px, overriding Core's <=782px stacking reset. */
+.ran-booster-admin
+	.ran-booster-data-table-wrap.ran-booster-wp-pusher-migrator__table-scroll {
+	max-inline-size: 100%;
+	overflow-x: auto;
+}
+
+.ran-booster-admin .ran-booster-wp-pusher-migrator__table-scroll > .widefat {
+	border: 0;
+}
+
 .ran-booster-admin .ran-booster-wp-pusher-migrator__table-scroll:focus-visible {
 	outline: 2px solid var(--ran-booster-focus-color, #3858e9);
-	outline-offset: 2px;
+	outline-offset: -2px;
 }
 
 .ran-booster-admin .ran-booster-wp-pusher-migrator__packages {

@@ -120,9 +120,16 @@ final class SourceCardViewTest extends TestCase {
 		self::assertStringContainsString( 'aria-controls="ran-booster-portability-wp-pusher"', $mode );
 		self::assertStringContainsString( 'Migrate from WP Pusher', $mode );
 		self::assertStringContainsString( 'data-ran-booster-card="overview"', $prompt );
+		self::assertStringContainsString( 'class="ran-booster-settings-section__body"', $prompt );
 		self::assertStringContainsString( 'Booster found package records from WP Pusher.', $prompt );
 		self::assertStringContainsString( 'Migrate to Booster', $prompt );
 		self::assertStringContainsString( '#ran-booster-portability-wp-pusher', $prompt );
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local CSS contract assertion.
+		$styles = (string) file_get_contents( dirname( __DIR__ ) . '/assets/wp-pusher-migrator.css' );
+		self::assertStringContainsString( '.ran-booster-data-table-wrap.ran-booster-wp-pusher-migrator__table-scroll', $styles );
+		self::assertStringContainsString( 'overflow-x: auto;', $styles );
+		self::assertStringContainsString( '.ran-booster-wp-pusher-migrator__table-scroll > .widefat', $styles );
 	}
 
 	public function test_public_package_does_not_ask_for_credentials(): void {
