@@ -1,3 +1,5 @@
+![RAN Booster Migrator for WP Pusher — Move WP Pusher packages into Booster without reinstalling.](docs/assets/banner-1544x500.png)
+
 # RAN Booster Migrator for WP Pusher
 
 RAN Booster Migrator for WP Pusher is a free, temporary bridge for moving supported
