@@ -217,9 +217,10 @@ final class ReleaseWorkflowTest extends TestCase {
 			self::assertStringNotContainsString( '/private/tmp', $document );
 		}
 
+		self::assertStringContainsString( 'Booster > Extensions', $readme );
 		self::assertStringContainsString( '/releases', $readme );
 		self::assertStringContainsString( '.zip.sha256', $readme );
-		self::assertStringContainsString( 'does not register an automatic update provider', $readme );
+		self::assertStringNotContainsString( 'does not register an automatic update provider', $readme );
 		self::assertStringContainsString( 'Beta release is supported', $security );
 		self::assertStringContainsString( '/security/advisories/new', $security );
 		self::assertStringContainsString( '/issues', $support );
