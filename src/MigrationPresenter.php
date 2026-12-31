@@ -22,10 +22,91 @@ final readonly class MigrationPresenter {
 	private const APPLY_FORM_ACTION = 'ran-booster-wp-pusher-migrator-apply-v1';
 	private const ADMIN_POST_ACTION = 'ran_booster_wp_pusher_migrator_package';
 
+	/**
+	 * Decorative 24x24 notice icon paths matching Core's static NoticeIcon set.
+	 *
+	 * @var array<string, list<array{0: string, 1: bool}>>
+	 */
+	private const NOTICE_ICON_PATHS = array(
+		'info'    => array(
+			array( 'M12 16V11M12 9.5V8M19.25 12C19.25 16.0041 16.0041 19.25 12 19.25C7.99594 19.25 4.75 16.0041 4.75 12C4.75 7.99594 7.99594 4.75 12 4.75C16.0041 4.75 19.25 7.99594 19.25 12Z', true ),
+		),
+		'warning' => array(
+			array( 'M12 8L12 13M12 14.5L12 16M4.75 12C4.75 7.99593 7.99594 4.75 12 4.75C16.0041 4.75 19.25 7.99594 19.25 12C19.25 16.0041 16.0041 19.25 12 19.25C7.99594 19.25 4.75 16.0041 4.75 12Z', true ),
+		),
+		'success' => array(
+			array( 'M12 19.25C16.0041 19.25 19.25 16.0041 19.25 12C19.25 7.99594 16.0041 4.75 12 4.75C7.99594 4.75 4.75 7.99594 4.75 12C4.75 16.0041 7.99594 19.25 12 19.25Z', true ),
+			array( 'M9 12L11 14L15 10', false ),
+		),
+		'error'   => array(
+			array( 'M12 9L12 14M12 15.5V17M11.1284 5.04947L3.83827 18.0097C3.46331 18.6763 3.94502 19.5 4.70985 19.5H19.2902C20.055 19.5 20.5367 18.6763 20.1617 18.0097L12.8716 5.04947C12.4893 4.36982 11.5107 4.36982 11.1284 5.04947Z', false ),
+		),
+	);
+
 	public function __construct(
 		private CandidateFactory $candidates,
 		private AdminInteractionFacade&TransporterRowAdminInteractionFacade $admin_interaction
 	) {
+	}
+
+	/**
+	 * Render Booster static @wordpress/ui Notice markup without coupling to Core internal classes.
+	 *
+	 * Callers must escape dynamic content inside $description_html and $actions_html.
+	 *
+	 * @param list<string> $extra_classes Additional classes appended to the outer notice host.
+	 */
+	public static function notice_markup(
+		string $intent_or_class,
+		string $description_html,
+		string $title = '',
+		string $actions_html = '',
+		array $extra_classes = array(),
+		?string $role = null
+	): string {
+		$intent = match ( strtolower( trim( $intent_or_class ) ) ) {
+			'notice-success', 'success' => 'success',
+			'notice-error', 'error'     => 'error',
+			'notice-warning', 'warning' => 'warning',
+			default                     => 'info',
+		};
+
+		$classes = array(
+			'notice',
+			'notice-' . $intent,
+			'inline',
+			'ran-wp-ui-notice',
+			'ran-wp-ui-box-sizing',
+			'is-' . $intent,
+		);
+		foreach ( $extra_classes as $class_name ) {
+			$trimmed = trim( $class_name );
+			if ( '' !== $trimmed ) {
+				$classes[] = $trimmed;
+			}
+		}
+
+		$role_attr = in_array( $role, array( 'alert', 'status' ), true )
+			? ' role="' . esc_attr( $role ) . '"'
+			: '';
+
+		$parts = '';
+		if ( '' !== $title ) {
+			$parts .= '<h4 class="ran-wp-ui-text is-heading-md ran-wp-ui-notice__title">' . esc_html( $title ) . '</h4>';
+		}
+		$parts .= '<div class="ran-wp-ui-text is-body-md ran-wp-ui-notice__description" data-ran-booster-ui-notice-content>' . $description_html . '</div>';
+		if ( '' !== $actions_html ) {
+			$parts .= '<div class="ran-wp-ui-notice__actions" data-ran-booster-ui-notice-actions>' . $actions_html . '</div>';
+		}
+
+		$paths = '';
+		foreach ( self::NOTICE_ICON_PATHS[ $intent ] as $segment ) {
+			$join   = $segment[1] ? ' stroke-linejoin="round"' : '';
+			$paths .= '<path d="' . $segment[0] . '" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"' . $join . '/>';
+		}
+		$parts .= '<svg class="ran-wp-ui-notice__icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">' . $paths . '</svg>';
+
+		return '<div class="' . esc_attr( implode( ' ', $classes ) ) . '" data-ran-booster-ui-notice data-ran-booster-ui-notice-intent="' . esc_attr( $intent ) . '"' . $role_attr . '>' . $parts . '</div>';
 	}
 
 	public function render_mode(): void {
