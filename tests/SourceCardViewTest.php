@@ -74,7 +74,11 @@ final class SourceCardViewTest extends TestCase {
 		self::assertStringContainsString( 'id="ran-booster-portability-wp-pusher"', $output );
 		self::assertStringContainsString( 'Adopt each package into Booster', $output );
 		self::assertStringContainsString( 'WP Pusher database records are left untouched', $output );
-		self::assertStringContainsString( 'Booster credential ID', $output );
+		self::assertStringContainsString( '<caption class="screen-reader-text">WP Pusher packages detected for migration</caption>', $output );
+		self::assertStringContainsString( 'data-ran-booster-card="transporter"', $output );
+		self::assertStringContainsString( 'ran-booster-data-table-wrap ran-booster-portability__table-scroll', $output );
+		self::assertStringContainsString( 'class="ran-booster-wp-pusher-migrator__row-error" role="alert"></div>', $output );
+		self::assertStringContainsString( 'Booster credential ID (required)', $output );
 		self::assertStringContainsString( 'placeholder="cred_..."', $output );
 		self::assertStringContainsString( 'Use &lt;existing&gt; Booster credentials.', $output );
 		self::assertStringContainsString( 'name="credential_id"', $output );
@@ -83,7 +87,9 @@ final class SourceCardViewTest extends TestCase {
 		self::assertStringContainsString( 'aria-describedby="ran-booster-wp-pusher-credential-guidance"', $output );
 		self::assertStringContainsString( 'Booster’s Credentials screen', $output );
 		self::assertStringContainsString( ' required', $output );
-		self::assertStringContainsString( 'WP Pusher settings found: Not all Pusher settings can be migrated.', $output );
+		self::assertStringContainsString( 'ran-wp-ui-notice ran-wp-ui-box-sizing is-warning', $output );
+		self::assertStringContainsString( 'data-ran-booster-ui-notice data-ran-booster-ui-notice-intent="warning"', $output );
+		self::assertStringContainsString( 'WP Pusher settings found: not all WP Pusher settings can be migrated. Private repositories require a Booster credential ID.', $output );
 		self::assertStringContainsString( '>Check</button>', $output );
 		self::assertStringNotContainsString( '>Adopt</button>', $output );
 		self::assertStringNotContainsString( 'temporary bridge reads retained', $output );
@@ -107,11 +113,23 @@ final class SourceCardViewTest extends TestCase {
 		$prompt = (string) ob_get_clean();
 
 		self::assertStringContainsString( 'data-portability-mode="wp-pusher"', $mode );
+		self::assertStringContainsString( 'ran-booster-choice-card ran-booster-portability__mode hide-if-no-js', $mode );
+		self::assertStringContainsString( 'ran-booster-choice-card ran-booster-portability__mode hide-if-js', $mode );
+		self::assertSame( 1, substr_count( $mode, 'data-portability-mode="wp-pusher"' ) );
+		self::assertStringNotContainsString( 'aria-pressed', $mode );
 		self::assertStringContainsString( 'aria-controls="ran-booster-portability-wp-pusher"', $mode );
 		self::assertStringContainsString( 'Migrate from WP Pusher', $mode );
+		self::assertStringContainsString( 'data-ran-booster-card="overview"', $prompt );
+		self::assertStringContainsString( 'class="ran-booster-settings-section__body"', $prompt );
 		self::assertStringContainsString( 'Booster found package records from WP Pusher.', $prompt );
 		self::assertStringContainsString( 'Migrate to Booster', $prompt );
 		self::assertStringContainsString( '#ran-booster-portability-wp-pusher', $prompt );
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local CSS contract assertion.
+		$styles = (string) file_get_contents( dirname( __DIR__ ) . '/assets/wp-pusher-migrator.css' );
+		self::assertStringContainsString( '.ran-booster-data-table-wrap.ran-booster-wp-pusher-migrator__table-scroll', $styles );
+		self::assertStringContainsString( 'overflow-x: auto;', $styles );
+		self::assertStringContainsString( '.ran-booster-wp-pusher-migrator__table-scroll > .widefat', $styles );
 	}
 
 	public function test_public_package_does_not_ask_for_credentials(): void {
@@ -305,12 +323,16 @@ final class SourceCardViewTest extends TestCase {
 		self::assertStringContainsString( 'Every retained WP Pusher package is now managed by Booster.', $output );
 		self::assertStringContainsString( 'WP Pusher database records were left untouched', $output );
 		self::assertStringContainsString(
-			'class="notice notice-success inline ran-booster-wp-pusher-migrator__completion-advisory"',
+			'class="notice notice-success inline ran-wp-ui-notice ran-wp-ui-box-sizing is-success ran-booster-wp-pusher-migrator__completion-advisory"',
 			$output
 		);
+		self::assertStringContainsString( '<h4 class="ran-wp-ui-text is-heading-md ran-wp-ui-notice__title">Migration complete!</h4>', $output );
+		self::assertStringContainsString( 'class="ran-wp-ui-notice__actions"', $output );
+		self::assertStringContainsString( 'class="ran-wp-ui-notice__icon"', $output );
 		self::assertStringContainsString( 'WP Pusher will remove its own settings and package table', $output );
 		self::assertStringContainsString( 'href="https://example.test/wp-admin/plugins.php"', $output );
 		self::assertStringContainsString( 'href="https://dashboard.wppusher.com/login"', $output );
+		self::assertStringContainsString( '<span class="screen-reader-text"> (opens in a new tab)</span>', $output );
 		self::assertStringContainsString( 'check your repository provider separately', $output );
 		self::assertStringNotContainsString( 'delete_options', $output );
 		self::assertStringNotContainsString( 'drop_table', $output );
@@ -318,7 +340,7 @@ final class SourceCardViewTest extends TestCase {
 		self::assertStringNotContainsString( 'Remove empty package table', $output );
 		self::assertStringNotContainsString( 'ran-booster-wp-pusher-migrator__packages', $output );
 		self::assertStringNotContainsString(
-			'WP Pusher settings found: Not all Pusher settings can be migrated.',
+			'WP Pusher settings found:',
 			$output
 		);
 	}
@@ -326,7 +348,12 @@ final class SourceCardViewTest extends TestCase {
 	public function test_informational_empty_state_renders_info_notice_without_error_or_completion(): void {
 		$output = $this->render_rows( array(), array(), 'No WP Pusher packages were detected.' );
 
-		self::assertStringContainsString( '<div class="notice notice-info inline"><p>No WP Pusher packages were detected.</p></div>', $output );
+		self::assertStringContainsString(
+			'class="notice notice-info inline ran-wp-ui-notice ran-wp-ui-box-sizing is-info" data-ran-booster-ui-notice data-ran-booster-ui-notice-intent="info" role="status"',
+			$output
+		);
+		self::assertStringContainsString( '<p>No WP Pusher packages were detected.</p>', $output );
+		self::assertStringContainsString( 'class="ran-wp-ui-notice__icon"', $output );
 		self::assertStringNotContainsString( 'notice-error', $output );
 		self::assertStringNotContainsString( 'completion-panel--visible', $output );
 		self::assertStringNotContainsString( 'ran-booster-wp-pusher-migrator__packages', $output );
@@ -458,9 +485,15 @@ final class SourceCardViewTest extends TestCase {
 		require dirname( __DIR__ ) . '/views/source-card.php';
 		$output = (string) ob_get_clean();
 
-		self::assertStringContainsString( 'class="notice notice-success inline"', $output );
+		self::assertStringContainsString(
+			'class="notice notice-success inline ran-wp-ui-notice ran-wp-ui-box-sizing is-success" data-ran-booster-ui-notice data-ran-booster-ui-notice-intent="success" role="status"',
+			$output
+		);
 		self::assertStringContainsString( 'Imported.', $output );
-		self::assertStringContainsString( 'class="notice notice-error inline"', $output );
+		self::assertStringContainsString(
+			'class="notice notice-error inline ran-wp-ui-notice ran-wp-ui-box-sizing is-error" data-ran-booster-ui-notice data-ran-booster-ui-notice-intent="error" role="alert"',
+			$output
+		);
 		self::assertStringContainsString( 'Could not access WP Pusher data: a database query failed (code: db_query_failed).', $output );
 		self::assertStringNotContainsString( 'completion-panel--visible', $output );
 	}

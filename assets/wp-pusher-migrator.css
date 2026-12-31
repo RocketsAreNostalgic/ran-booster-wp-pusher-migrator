@@ -1,8 +1,26 @@
-.ran-booster-admin .ran-booster-wp-pusher-migrator > * + * {
+/*
+ * WP Pusher Migrator Transporter panel and Overview prompt presentation.
+ * Loaded after ran-booster-onboarding so Booster's static @wordpress/ui Card,
+ * Notice, and choice-card tokens and rules are already present.
+ * Preserves [hidden] precedence, logical RTL properties, narrow reflow, and forced-colors.
+ */
+
+.ran-booster-admin .ran-booster-wp-pusher-migrator__actions > * + * {
+	margin-block-start: var(--ran-booster-space-10);
+	padding-block-start: var(--ran-booster-space-10);
+	border-block-start: 1px solid var(--ran-booster-divider);
+}
+
+.ran-booster-admin
+	.ran-booster-wp-pusher-migrator
+	.ran-booster-card__content
+	> *
+	+ * {
 	margin-block-start: var(--ran-booster-space-20);
 }
 
-.ran-booster-admin .ran-booster-wp-pusher-migrator .notice {
+.ran-booster-admin .ran-booster-wp-pusher-migrator .notice,
+.ran-booster-admin .ran-booster-wp-pusher-migrator .notice.ran-wp-ui-notice {
 	margin-inline: 0;
 }
 
@@ -18,6 +36,27 @@
 
 .ran-booster-admin .ran-booster-wp-pusher-migrator td strong + span {
 	margin-block-start: var(--ran-booster-space-4);
+}
+
+.ran-booster-admin .ran-booster-wp-pusher-migrator__row-error:not(:empty) {
+	margin-block-start: var(--ran-booster-space-6);
+	color: var(--ran-booster-status-error, #b32d2e);
+}
+
+/* Keep the 4-column widefat migration table horizontally scrollable down to 320px, overriding Core's <=782px stacking reset. */
+.ran-booster-admin
+	.ran-booster-data-table-wrap.ran-booster-wp-pusher-migrator__table-scroll {
+	max-inline-size: 100%;
+	overflow-x: auto;
+}
+
+.ran-booster-admin .ran-booster-wp-pusher-migrator__table-scroll > .widefat {
+	border: 0;
+}
+
+.ran-booster-admin .ran-booster-wp-pusher-migrator__table-scroll:focus-visible {
+	outline: 2px solid var(--ran-booster-focus-color, #3858e9);
+	outline-offset: -2px;
 }
 
 .ran-booster-admin .ran-booster-wp-pusher-migrator__packages {
@@ -47,15 +86,10 @@
 	gap: var(--ran-booster-space-8);
 }
 
-.ran-booster-admin .ran-booster-wp-pusher-migrator__actions > * + * {
-	margin-block-start: var(--ran-booster-space-10);
-	padding-block-start: var(--ran-booster-space-10);
-	border-block-start: 1px solid var(--ran-booster-divider);
-}
-
 .ran-booster-admin .ran-booster-wp-pusher-migrator__action-cell .button {
 	box-sizing: border-box;
 	inline-size: 100%;
+	min-block-size: 32px;
 	justify-content: center;
 	text-align: center;
 }
@@ -78,23 +112,20 @@
 	display: block;
 }
 
-.ran-booster-admin .ran-booster-wp-pusher-migrator__completion-panel > * + * {
-	margin-block-start: var(--ran-booster-space-20);
-}
-
-.ran-booster-admin .ran-booster-wp-pusher-migrator__completion-advisory {
-	padding: var(--ran-booster-space-16);
+.ran-booster-admin .ran-booster-wp-pusher-migrator__completion-panel[hidden] {
+	display: none;
 }
 
 .ran-booster-admin .ran-booster-wp-pusher-migrator__completion-advisory ol {
+	margin-block: var(--ran-booster-space-8) 0;
 	margin-inline-start: var(--ran-booster-space-20);
 }
 
-.ran-booster-admin .ran-booster-wp-pusher-migrator__completion-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--ran-booster-space-8);
-	margin-block-end: 0;
+.ran-booster-admin
+	.ran-booster-wp-pusher-migrator__completion-advisory
+	li
+	+ li {
+	margin-block-start: var(--ran-booster-space-4);
 }
 
 @media screen and (max-width: 960px) {
@@ -108,5 +139,24 @@
 
 	.ran-booster-admin .ran-booster-wp-pusher-migrator__action-cell .button {
 		white-space: normal;
+	}
+}
+
+@media screen and (max-width: 600px) {
+	.ran-booster-admin
+		.ran-booster-wp-pusher-migrator__actions
+		input[type="text"] {
+		min-inline-size: 0;
+	}
+}
+
+@media (forced-colors: active) {
+	.ran-booster-admin
+		.ran-booster-wp-pusher-migrator__table-scroll:focus-visible {
+		outline: 2px solid Highlight;
+	}
+
+	.ran-booster-admin .ran-booster-wp-pusher-migrator__actions > * + * {
+		border-block-start-color: CanvasText;
 	}
 }

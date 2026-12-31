@@ -26,7 +26,7 @@ $ran_booster_wp_pusher_migrator_migration_complete = true === $row['migration_co
 		<?php if ( '' !== $row['status_message'] ) { ?>
 			<span><?php echo esc_html( $row['status_message'] ); ?></span>
 		<?php } ?>
-		<div id="<?php echo esc_attr( $row['error_region_id'] ); ?>" class="ran-booster-wp-pusher-migrator__row-error" role="alert" aria-live="polite"></div>
+		<div id="<?php echo esc_attr( $row['error_region_id'] ); ?>" class="ran-booster-wp-pusher-migrator__row-error" role="alert"></div>
 	</td>
 	<td class="ran-booster-wp-pusher-migrator__action-cell">
 		<?php if ( 'manage' === $row['action'] ) { ?>
@@ -42,7 +42,7 @@ $ran_booster_wp_pusher_migrator_migration_complete = true === $row['migration_co
 						<?php wp_nonce_field( $row['form_action'] ); ?>
 						<?php if ( $row['private'] ) { ?>
 							<label>
-								<span><?php esc_html_e( 'Booster credential ID', 'ran-booster-wp-pusher-migrator' ); ?></span>
+								<span><?php esc_html_e( 'Booster credential ID (required)', 'ran-booster-wp-pusher-migrator' ); ?></span>
 								<input type="text" name="credential_id" maxlength="64" pattern="[A-Za-z0-9_\-]{3,64}" placeholder="cred_..." aria-describedby="ran-booster-wp-pusher-credential-guidance" autocomplete="off" required>
 							</label>
 						<?php } ?>
