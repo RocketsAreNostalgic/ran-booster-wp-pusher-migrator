@@ -59,9 +59,25 @@ facade types; `Requires Plugins` and matching version strings are not sufficient
 
 ## Install
 
-This plugin is not distributed through WordPress.org. Install the release ZIP
-attached to an immutable release in this repository. GitHub's generated
-**Source code** archives are not installable plugin packages.
+### Recommended: install and update from RAN Booster
+
+RAN Booster installs and updates this add-on directly from its built-in
+Extensions catalogue and registers native WordPress updates for it once
+installed:
+
+1. Install and activate a compatible RAN Booster release first.
+2. In WordPress, open **Booster > Extensions**, locate
+   **RAN Booster Migrator for WP Pusher**, and select **Install**.
+3. Activate the plugin when prompted.
+4. Future releases appear in WordPress under **Dashboard > Updates** and
+   **Plugins** through RAN Booster's native extension updater.
+
+### Offline or manual installation
+
+This plugin is not distributed through WordPress.org. When you need an offline
+or manually verified install, use the release ZIP attached to an immutable
+release in this repository. GitHub's generated **Source code** archives are not
+installable plugin packages.
 
 1. Install and activate the compatible RAN Booster release first.
 2. Open this repository's [Releases](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/releases)
@@ -78,11 +94,12 @@ attached to an immutable release in this repository. GitHub's generated
 5. In WordPress, open **Plugins > Add New Plugin > Upload Plugin**, choose the
    verified ZIP, and activate it.
 
-The current Beta does not register an automatic update provider. To update,
-repeat the release and checksum verification above, then upload the newer ZIP
-through WordPress and confirm the replacement when prompted. The extension's
-`Update URI` header prevents an unrelated WordPress.org package from being
-offered under the same slug; it is not an update feed.
+To update manually without RAN Booster's Extensions updater, repeat the release
+and checksum verification above, upload the newer ZIP through WordPress, and
+confirm the replacement when prompted. The extension's `Update URI` header
+prevents an unrelated WordPress.org package from being offered under the same
+slug; updates come from RAN Booster's catalogue or this repository's immutable
+releases.
 
 ## Migrate from WP Pusher
 
