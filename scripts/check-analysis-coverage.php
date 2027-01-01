@@ -105,7 +105,7 @@ try {
 		} else {
 			$ran_booster_wp_pusher_migrator_real     = 'phpstan-real-proofs.neon.dist' === $ran_booster_wp_pusher_migrator_configuration;
 			$ran_booster_wp_pusher_migrator_paths    = $ran_booster_wp_pusher_migrator_real ? array( 'tests/installed-candidate', 'tests/source-candidate-behaviour.php' ) : array( 'tests', 'scripts' );
-			$ran_booster_wp_pusher_migrator_excluded = $ran_booster_wp_pusher_migrator_real ? array( 'tests/fixtures/PortabilityApi.php', 'tests/fixtures/AdminInteractionApi.php', 'tests/bootstrap.php' ) : array( 'tests/installed-candidate/*', 'tests/source-candidate-behaviour.php' );
+			$ran_booster_wp_pusher_migrator_excluded = $ran_booster_wp_pusher_migrator_real ? array( 'tests/fixtures/ExtensionApi.php', 'tests/fixtures/PortabilityApi.php', 'tests/fixtures/AdminInteractionApi.php', 'tests/bootstrap.php' ) : array( 'tests/installed-candidate/*', 'tests/source-candidate-behaviour.php' );
 			$ran_booster_wp_pusher_migrator_scanned  = $ran_booster_wp_pusher_migrator_real ? array( 'tests/fixtures/analysis', 'src', 'vendor/ran-source-core/source/RAN' ) : array( 'src' );
 			if ( 8 !== ( $ran_booster_wp_pusher_migrator_config['parameters']['level'] ?? null )
 				|| ( $ran_booster_wp_pusher_migrator_config['parameters']['paths'] ?? null ) !== $ran_booster_wp_pusher_migrator_paths

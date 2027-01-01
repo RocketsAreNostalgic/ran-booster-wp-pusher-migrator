@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace RAN\BoosterWpPusherMigrator;
 
 use RAN\AddOn\Portability\PortabilityApplyResult;
+use RAN\AddOn\Portability\PortabilityFacade;
 use RAN\AddOn\Portability\PortabilityReviewResult;
 use RAN\Admin\Interaction\AdminInteractionFacade;
 use RAN\Admin\Interaction\AdminInteractionRequest;
 use RAN\Admin\Interaction\TransporterRowAdminInteractionFacade;
+use RAN\Extension\ExtensionMetadata;
 use RuntimeException;
 use Throwable;
 
@@ -21,6 +23,10 @@ final readonly class MigrationPresenter {
 	private const FORM_ACTION       = 'ran-booster-wp-pusher-migrator-review-v1';
 	private const APPLY_FORM_ACTION = 'ran-booster-wp-pusher-migrator-apply-v1';
 	private const ADMIN_POST_ACTION = 'ran_booster_wp_pusher_migrator_package';
+	private const HOMEPAGE_URL      = 'https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator';
+	private const SUPPORT_URL       = 'https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/issues';
+	private const PRIMARY_COLOR     = '#428bca';
+	private const SECONDARY_COLOR   = '#10364e';
 
 	/**
 	 * Decorative 24x24 notice icon paths matching Core's static NoticeIcon set.
@@ -45,8 +51,39 @@ final readonly class MigrationPresenter {
 
 	public function __construct(
 		private CandidateFactory $candidates,
-		private AdminInteractionFacade&TransporterRowAdminInteractionFacade $admin_interaction
+		private AdminInteractionFacade&TransporterRowAdminInteractionFacade $admin_interaction,
+		private ?PortabilityFacade $portability = null
 	) {
+	}
+
+	/**
+	 * Build Series 0100-03 ExtensionMetadata for Core's branded migrator icon renderer.
+	 */
+	public static function extension_metadata(): ExtensionMetadata {
+		return new ExtensionMetadata(
+			homepage_url: self::HOMEPAGE_URL,
+			support_url: self::SUPPORT_URL,
+			icon_paths: null,
+			primary_color: self::PRIMARY_COLOR,
+			secondary_color: self::SECONDARY_COLOR
+		);
+	}
+
+	/**
+	 * Resolve decorative mode-card SVG icon markup via Core's Portability facade when supported.
+	 *
+	 * Degrades gracefully to an empty string on older API 6 Core builds lacking mode_icon_html().
+	 */
+	public static function mode_icon_html( ?PortabilityFacade $portability ): string {
+		if ( null === $portability
+			|| ! class_exists( ExtensionMetadata::class )
+			|| ! method_exists( $portability, 'mode_icon_html' ) ) {
+			return '';
+		}
+
+		$markup = $portability->mode_icon_html( self::extension_metadata() );
+
+		return is_string( $markup ) ? trim( $markup ) : '';
 	}
 
 	/**
@@ -110,6 +147,7 @@ final readonly class MigrationPresenter {
 	}
 
 	public function render_mode(): void {
+		$mode_icon_html = self::mode_icon_html( $this->portability );
 		require dirname( __DIR__ ) . '/views/migration-mode.php';
 	}
 
