@@ -58,7 +58,7 @@ messages, branch names, release notes, source, and docs. Editing a post doesn't 
   switching to, or deleting them. A PR reviewer may use one temporary `git worktree add --detach`
   outside this repository and any WordPress site tree (no commits or branches) and must remove it
   when done.
-- **Standards ownership:** `ran/coding-standards` owns the shared PHP/WordPress coding ancestry
+- **Standards ownership:** `rocketsarenostalgic/coding-standards` owns the shared PHP/WordPress coding ancestry
   only; `@rocketsarenostalgic/quality-config` owns the upstream WordPress Stylelint and Prettier
   ancestry. This repository owns its WordPress 7.0 and PHP 8.3 floors,
   `RAN\BoosterWpPusherMigrator` prefix/identity policy, `assets/**/*.css` scope, receiver-specific
