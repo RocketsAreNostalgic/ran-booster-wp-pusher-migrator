@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace RAN\BoosterWpPusherMigrator\Tests;
 
 use PHPUnit\Framework\TestCase;
+use RAN\AddOn\Portability\PortabilityApplyResult;
 use RAN\AddOn\Portability\PortabilityCandidate;
+use RAN\AddOn\Portability\PortabilityFacade;
 use RAN\AddOn\Portability\PortabilityReviewResult;
 use RAN\Admin\Interaction\AdminInteractionFacade;
 use RAN\Admin\Interaction\AdminInteractionOutcome;
@@ -15,6 +17,7 @@ use RAN\BoosterWpPusherMigrator\CandidateFactory;
 use RAN\BoosterWpPusherMigrator\MigrationPresenter;
 use RAN\BoosterWpPusherMigrator\WpPusherPackage;
 use RAN\BoosterWpPusherMigrator\WpPusherRejectedPackage;
+use RAN\Extension\ExtensionMetadata;
 use RuntimeException;
 
 final class SourceCardViewTest extends TestCase {
@@ -103,8 +106,16 @@ final class SourceCardViewTest extends TestCase {
 	}
 
 	public function test_renders_mode_and_evidence_prompt_as_separate_controls(): void {
+		$icon_svg    = '<svg class="ran-booster-icon ran-booster-icon--branded" style="--ran-booster-icon-brand-color: #428bca; --ran-booster-icon-secondary-color: #10364e;" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path class="ran-booster-icon__secondary" d="M0 0"></path><path d="M1 1"></path></svg>';
+		$portability = new SourceCardBrandedPortabilityFacade( $icon_svg );
+		$presenter   = new MigrationPresenter(
+			new CandidateFactory( static fn (): array => array() ),
+			new SourceCardInteractionSpy(),
+			$portability
+		);
+
 		ob_start();
-		require dirname( __DIR__ ) . '/views/migration-mode.php';
+		$presenter->render_mode();
 		$mode = (string) ob_get_clean();
 
 		$migration_url = 'https://example.test/wp-admin/admin.php?page=ran-booster&amp;tab=portability#ran-booster-portability-wp-pusher';
@@ -112,6 +123,14 @@ final class SourceCardViewTest extends TestCase {
 		require dirname( __DIR__ ) . '/views/overview-prompt.php';
 		$prompt = (string) ob_get_clean();
 
+		self::assertInstanceOf( ExtensionMetadata::class, $portability->captured_extension );
+		self::assertNull( $portability->captured_extension->icon_paths );
+		self::assertSame( '#428bca', $portability->captured_extension->primary_color );
+		self::assertSame( '#10364e', $portability->captured_extension->secondary_color );
+		self::assertSame( 'https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator', $portability->captured_extension->homepage_url );
+		self::assertSame( 'https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/issues', $portability->captured_extension->support_url );
+		self::assertSame( 1, $portability->mode_icon_calls );
+		self::assertSame( 2, substr_count( $mode, '<span class="ran-booster-choice-card__icon" aria-hidden="true">' . $icon_svg . '</span>' ) );
 		self::assertStringContainsString( 'data-portability-mode="wp-pusher"', $mode );
 		self::assertStringContainsString( 'ran-booster-choice-card ran-booster-portability__mode hide-if-no-js', $mode );
 		self::assertStringContainsString( 'ran-booster-choice-card ran-booster-portability__mode hide-if-js', $mode );
@@ -125,11 +144,40 @@ final class SourceCardViewTest extends TestCase {
 		self::assertStringContainsString( 'Migrate to Booster', $prompt );
 		self::assertStringContainsString( '#ran-booster-portability-wp-pusher', $prompt );
 
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local view source contract assertion.
+		$mode_view = (string) file_get_contents( dirname( __DIR__ ) . '/views/migration-mode.php' );
+		self::assertStringNotContainsString( '<svg', $mode_view );
+		self::assertStringNotContainsString( 'dashicons-', $mode_view );
+
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local CSS contract assertion.
 		$styles = (string) file_get_contents( dirname( __DIR__ ) . '/assets/wp-pusher-migrator.css' );
 		self::assertStringContainsString( '.ran-booster-data-table-wrap.ran-booster-wp-pusher-migrator__table-scroll', $styles );
 		self::assertStringContainsString( 'overflow-x: auto;', $styles );
 		self::assertStringContainsString( '.ran-booster-wp-pusher-migrator__table-scroll > .widefat', $styles );
+	}
+
+	public function test_mode_view_degrades_gracefully_without_core_mode_icon_helper(): void {
+		foreach ( array(
+			'legacy core facade'   => new SourceCardLegacyPortabilityFacade(),
+			'headless empty reply' => new SourceCardBrandedPortabilityFacade( '   ' ),
+			'missing facade'       => null,
+		) as $label => $portability ) {
+			$presenter = new MigrationPresenter(
+				new CandidateFactory( static fn (): array => array() ),
+				new SourceCardInteractionSpy(),
+				$portability
+			);
+
+			ob_start();
+			$presenter->render_mode();
+			$mode = (string) ob_get_clean();
+
+			self::assertStringContainsString( 'ran-booster-choice-card ran-booster-portability__mode hide-if-no-js', $mode, $label );
+			self::assertStringContainsString( 'ran-booster-choice-card ran-booster-portability__mode hide-if-js', $mode, $label );
+			self::assertStringContainsString( 'Migrate from WP Pusher', $mode, $label );
+			self::assertStringNotContainsString( 'ran-booster-choice-card__icon', $mode, $label );
+			self::assertStringNotContainsString( '<svg', $mode, $label );
+		}
 	}
 
 	public function test_public_package_does_not_ask_for_credentials(): void {
@@ -626,5 +674,64 @@ final class SourceCardInteractionSpy implements AdminInteractionFacade, Transpor
 	): never {
 		unset( $outcome, $render_fragment );
 		throw new RuntimeException( 'Response terminated.' );
+	}
+}
+
+// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound -- Colocated test double belongs to this fixture load unit; unrelated declarations remain checked.
+final class SourceCardLegacyPortabilityFacade extends PortabilityFacade {
+	public function review( PortabilityCandidate $candidate, string $nonce ): PortabilityReviewResult {
+		unset( $candidate, $nonce );
+		throw new RuntimeException( 'Mode rendering does not review packages.' );
+	}
+
+	public function apply(
+		PortabilityCandidate $candidate,
+		string $expected_fingerprint,
+		string $nonce
+	): PortabilityApplyResult {
+		unset( $candidate, $expected_fingerprint, $nonce );
+		throw new RuntimeException( 'Mode rendering does not adopt packages.' );
+	}
+
+	public function is_package_managed( string $type, string $identifier ): ?bool {
+		unset( $type, $identifier );
+
+		return false;
+	}
+}
+
+// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound -- Colocated test double belongs to this fixture load unit; unrelated declarations remain checked.
+final class SourceCardBrandedPortabilityFacade extends PortabilityFacade {
+	public ?ExtensionMetadata $captured_extension = null;
+	public int $mode_icon_calls                   = 0;
+
+	public function __construct( private string $icon_html ) {
+	}
+
+	public function mode_icon_html( ?ExtensionMetadata $extension = null ): string {
+		$this->captured_extension = $extension;
+		++$this->mode_icon_calls;
+
+		return $this->icon_html;
+	}
+
+	public function review( PortabilityCandidate $candidate, string $nonce ): PortabilityReviewResult {
+		unset( $candidate, $nonce );
+		throw new RuntimeException( 'Mode rendering does not review packages.' );
+	}
+
+	public function apply(
+		PortabilityCandidate $candidate,
+		string $expected_fingerprint,
+		string $nonce
+	): PortabilityApplyResult {
+		unset( $candidate, $expected_fingerprint, $nonce );
+		throw new RuntimeException( 'Mode rendering does not adopt packages.' );
+	}
+
+	public function is_package_managed( string $type, string $identifier ): ?bool {
+		unset( $type, $identifier );
+
+		return false;
 	}
 }

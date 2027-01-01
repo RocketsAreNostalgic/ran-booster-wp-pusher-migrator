@@ -24,6 +24,7 @@ parameters:
 		- tests/source-candidate-behaviour.php
 	excludePaths:
 		analyseAndScan:
+			- tests/fixtures/ExtensionApi.php
 			- tests/fixtures/PortabilityApi.php
 			- tests/fixtures/AdminInteractionApi.php
 			- tests/bootstrap.php

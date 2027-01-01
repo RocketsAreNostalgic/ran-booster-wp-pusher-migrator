@@ -19,6 +19,7 @@ use RAN\Admin\Interaction\AdminInteractionRequest;
 use RAN\Admin\Interaction\TransporterRowAdminInteractionFacade;
 use RAN\BoosterWpPusherMigrator\Plugin;
 use RAN\BoosterWpPusherMigrator\WpPusherPackage;
+use RAN\Extension\ExtensionMetadata;
 use RuntimeException;
 use stdClass;
 
@@ -525,6 +526,25 @@ final class PluginLifecycleTest extends TestCase {
 		self::assertArrayNotHasKey( 'admin_post_ran_booster_wp_pusher_migrator_package', $GLOBALS['ran_booster_wp_pusher_migrator_test_hooks'] );
 	}
 
+	public function test_composed_mode_hook_renders_core_branded_icon_from_connected_portability_facade(): void {
+		$this->define_compatible_apis();
+		( new Plugin() )->register();
+		$portability = new LifecycleBrandedPortabilityFacade();
+		$interaction = new LifecycleInteractionFacade();
+		$this->deliver( 'ran_booster_portability_ready', $portability );
+		$this->deliver( 'ran_booster_admin_interaction_ready', $interaction );
+
+		ob_start();
+		$this->run_hook( 'ran_booster_portability_render_migration_modes' );
+		$output = (string) ob_get_clean();
+
+		self::assertInstanceOf( ExtensionMetadata::class, $portability->captured_extension );
+		self::assertNull( $portability->captured_extension->icon_paths );
+		self::assertSame( '#428bca', $portability->captured_extension->primary_color );
+		self::assertSame( '#10364e', $portability->captured_extension->secondary_color );
+		self::assertSame( 2, substr_count( $output, 'class="ran-booster-icon ran-booster-icon--branded"' ) );
+	}
+
 	private function define_compatible_apis(): void {
 		if ( ! defined( 'RAN_BOOSTER_PORTABILITY_API_VERSION' ) ) {
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Supply the exact WordPress or Core capability constant consumed by the host-contract fixture.
@@ -564,6 +584,37 @@ final class LifecyclePortabilityFacade extends PortabilityFacade {
 			'Ready to adopt.',
 			'v1:' . str_repeat( 'a', 64 )
 		);
+	}
+
+	public function apply(
+		PortabilityCandidate $candidate,
+		string $expected_fingerprint,
+		string $nonce
+	): PortabilityApplyResult {
+		unset( $candidate, $expected_fingerprint, $nonce );
+		throw new RuntimeException( 'Lifecycle characterization does not execute migration.' );
+	}
+
+	public function is_package_managed( string $type, string $identifier ): ?bool {
+		unset( $type, $identifier );
+
+		return false;
+	}
+}
+
+// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound -- Colocated test double belongs to this fixture load unit; unrelated declarations remain checked.
+final class LifecycleBrandedPortabilityFacade extends PortabilityFacade {
+	public ?ExtensionMetadata $captured_extension = null;
+
+	public function mode_icon_html( ?ExtensionMetadata $extension = null ): string {
+		$this->captured_extension = $extension;
+
+		return '<svg class="ran-booster-icon ran-booster-icon--branded" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"></svg>';
+	}
+
+	public function review( PortabilityCandidate $candidate, string $nonce ): PortabilityReviewResult {
+		unset( $candidate, $nonce );
+		throw new RuntimeException( 'Lifecycle characterization does not execute migration.' );
 	}
 
 	public function apply(

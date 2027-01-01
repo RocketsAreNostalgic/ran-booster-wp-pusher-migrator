@@ -202,7 +202,7 @@ final class Plugin {
 		$source     = new WpPusherSource();
 		$candidates = new CandidateFactory();
 		$migration  = new MigrationService( $source, $candidates, $this->portability );
-		$presenter  = new MigrationPresenter( $candidates, $this->admin_interaction );
+		$presenter  = new MigrationPresenter( $candidates, $this->admin_interaction, $this->portability );
 
 		$this->request_controller = new MigrationRequestController(
 			$migration,
