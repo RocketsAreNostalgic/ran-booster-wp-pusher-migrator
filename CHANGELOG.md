@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0-beta.16](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/compare/v0.1.0-beta.15...v0.1.0-beta.16) (2027-01-01)
+
+
+### Features
+
+* **transporter:** render mode icon via ExtensionMetadata ([#139](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/issues/139)) ([6642bf9](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/commit/6642bf9aaf7dd77a59cea09d1e2df9178c369dec))
+
+
+### Miscellaneous Chores
+
+* **ui:** align migrator notices, cards, and a11y with Booster ([#133](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/issues/133)) ([78133a4](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/commit/78133a4f12a99a148269fd695d3cc4856fc62407))
+
 ## [0.1.0-beta.15](https://github.com/RocketsAreNostalgic/ran-booster-wp-pusher-migrator/compare/v0.1.0-beta.14...v0.1.0-beta.15) (2026-12-28)
 
 
